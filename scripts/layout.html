@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Studio print checks</title>
+<link rel="stylesheet" href="../fonts/book-fonts.css?v=102"><link rel="stylesheet" href="../book.css?v=102">
+<h1>Studio print checks</h1><pre id="report">Loading</pre><div class="pdf-layout"><div class="book-pages" data-ink="bw"></div></div>
+<script type="module">
+import {createBookPlan,TRIM_SIZES} from "../src/puzzle-engine.js?v=102";
+import {bookPages} from "../src/book-interior.js?v=102";
+import {checkFit,exportKdpUploadPdf,exportBookPdf} from "../src/export-pdf.js?v=102";
+import {kdpUploadSheet} from "../src/kdp-upload.js?v=102";
+const report=document.querySelector("#report"), root=document.querySelector(".book-pages");
+async function run(){
+ let count=0,failures={};
+ const check=async(html,label)=>{
+   root.innerHTML=html;
+   root.offsetHeight;
+   await document.fonts.ready;
+   const body=root.querySelector(".page-content"), b=body.getBoundingClientRect();
+   count++;
+   try{checkFit(root.firstElementChild);
+    for(let el of body.querySelectorAll(".letters")){
+      if(parseFloat(getComputedStyle(el).fontSize)<9.32) throw Error("small "+getComputedStyle(el).fontSize);
+    }
+   }catch(e){
+    const el=[...body.querySelectorAll("*")].find(el=>{const r=el.getBoundingClientRect();return r.width&&(r.right>b.right+1.5||r.bottom>b.bottom+1.5||r.top<b.top-1.5||r.left<b.left-1.5||el.scrollWidth>el.clientWidth+2&&el.clientWidth)});
+    const msg=el?el.className+" "+el.tagName+" "+Math.round(el.getBoundingClientRect().bottom-b.bottom)+" "+(el.scrollWidth-el.clientWidth):e.message;
+    const k=label+" "+body.firstElementChild.className;
+    failures[k]??=msg+" p"+body.parentNode.dataset.page;
+   }
+ };
+ for(const trim of Object.keys(TRIM_SIZES)){
+  const plan=createBookPlan({trim,bleed:"full"}), pages=bookPages(plan);
+  const chosen=new Set([0,1,2,3,4,5,6,7,13,14,63,80,93,99,101,102,103,104,105,pages.length-1,pages.length-2]);
+  for(const i of chosen)await check(pages[i],trim);
+  if(trim==="7x10")for(const html of kdpUploadSheet(plan).pages) await check(html,"upload");
+  report.textContent="Tested "+count+"\n"+JSON.stringify(failures,null,2);
+ }
+ report.textContent+="\nDone";
+}
+run().catch(e=>report.textContent+=e.stack)
+</script></html>
