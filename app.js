@@ -1,8 +1,10 @@
-import {createBookPlan,manifestFor,bookPlanFromManifest,TRIM_SIZES,DIFFICULTIES,STYLE_PACKS,BRAND_STYLES,slugify} from "./src/puzzle-engine.js?v=102";
-import {settings} from "./src/cases.js?v=102";
-import {bookPages,escapeHtml as h,printPageStyle,pad} from "./src/book-interior.js?v=102";
-import {kdpFilenames} from "./src/kdp-upload.js?v=102";
-import {icon} from "./src/icons.js?v=102";
+import {chooseCast,chooseScene} from "./src/editor.js?v=202";
+import {sceneStyles} from "./src/artwork.js?v=202";
+import {createBookPlan,manifestFor,bookPlanFromManifest,TRIM_SIZES,DIFFICULTIES,STYLE_PACKS,BRAND_STYLES,slugify} from "./src/puzzle-engine.js?v=202";
+import {settings} from "./src/cases.js?v=202";
+import {bookPages,escapeHtml as h,printPageStyle,pad} from "./src/book-interior.js?v=202";
+import {kdpFilenames} from "./src/kdp-upload.js?v=202";
+import {icon} from "./src/icons.js?v=202";
 
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const form=$("#config"), modal=$("#modal"), stage=$("#book-preview"), paper=$("#paper");
@@ -43,6 +45,12 @@ function controls(){
     <div class="step"><span>Cases</span><div><button type="button" data-act="fewer" aria-label="Fewer cases" ${c.caseCount<=(c.ink==="color"?7:2)?"disabled":""}>${icon("minus")}</button><input aria-label="Case count" type="number" min="${c.ink==="color"?7:2}" max="12" name="caseCount" value="${c.caseCount}"><button type="button" data-act="more" aria-label="More cases" ${c.caseCount>=12?"disabled":""}>${icon("plus")}</button></div></div>
     ${pick("Difficulty","difficulty",DIFFICULTIES)}
     ${c.difficulty==="ascending"?`<div class="levels">${["easy","medium","hard"].map(d=>`<label><input name="level" type="checkbox" value="${d}" ${c.ascendingLevels.includes(d)?"checked":""}>${DIFFICULTIES[d].label}</label>`).join("")}</div>`:`<p>${DIFFICULTIES[c.difficulty].description}</p>`}
+    </section><section><h2>Illustrations</h2>
+    ${c.edition===1?`<button type="button" class="secondary" data-act="upgrade">Make illustrated copy</button><p>Keeps your edits and adds the new stories and artwork to a separate draft.</p>`:""}
+    ${pick("Character collection","company",{auto:"Alternate by volume",original:"Original cast",new:"New characters"})}
+    ${pick("Panoramas","sceneStyle",sceneStyles)}
+    ${pick("Suspect portraits","portraits",{show:"Show portraits",hide:"Names and roles only"})}
+    <p>Choose individual pictures in the case outline.</p>
     </section><section><h2>Print settings</h2>
     ${pick("Trim size","trim",TRIM_SIZES,c.ink==="color"?["8.27x11.69"]:[])}
     <div class="half">${pick("Ink","ink",{bw:"Black & white",color:"Colour"},c.trim==="8.27x11.69"?["color"]:[])}${pick("Bleed","bleed",{none:"No bleed",full:"Full bleed"})}</div>
@@ -60,11 +68,11 @@ form.onchange=e=>{
   if(!config.ascendingLevels.length){field.checked=true;return notice("Keep at least one difficulty.")}
   if(!String(field.value).trim()&&key!=="subtitle"){field.value=c[key];return notice("Enter a value to update this field.")}
   if(key==="setting"&&Object.keys(c.edits).length){
-    if(!confirm("Switching settings resets custom case writing. Continue?"))return controls();
+    if(!confirm("Switching settings resets custom stories, characters and panoramas. Continue?"))return controls();
     config.edits={};
   }
   if(key==="ink"&&field.value==="color"&&c.caseCount<7)notice("Adjusted to seven cases for the colour page minimum.");
-  const target=["title","series","subtitle","subtitleMode","author","imprint"].includes(key)?1:key==="year"?2:key==="setting"||key==="volume"?7:key==="difficulty"||key==="level"?8:page;
+  const target=["portraits","sceneStyle","company"].includes(key)?(plan.cases.find(c=>focusedPage>=c.page&&focusedPage<c.page+8)?.page??7):["title","series","subtitle","subtitleMode","author","imprint"].includes(key)?1:key==="year"?2:key==="setting"||key==="volume"?7:key==="difficulty"||key==="level"?8:page;
   try{
     const next=createBookPlan(config);
     if(key!=="level")field.value=next.config[key];
@@ -82,6 +90,7 @@ function outline(page){
       const active=page>=c.page&&page<c.page+8;
       return `<div class="case ${active?"active":""}"><button data-page="${c.page}" title="${h(c.title)}"><b>${pad(i+1)}</b><span>${h(c.title)}</span><small>${c.page}</small></button>
        ${active?`<div class="inside"><div class="open-case">${row(c.page,"Briefing")}<button data-act="edit" title="Edit case" aria-label="Edit case">${icon("pencil")}</button></div>
+        <div class="case-art"><button data-act="cast">${icon("people")}Characters</button><button data-act="scene">${icon("landscape")}Panoramas</button></div>
         <div class="six">${c.puzzles.map((p,k)=>`<button data-page="${c.page+1+k}" class="${page===c.page+1+k?"on":""}" title="Search ${k+1} · ${p.title}" aria-label="Search ${k+1}">${k+1}</button>`).join("")}</div>
         ${row(c.page+7,"Verdict")}${row(end+2+i*6/plan.pages.solutionsPerPage,"Answers")}</div>`:""}</div>`
     }).join("")+link(end,"Solutions","key",page>=end)+(page>=end?row(end+1,"Answer index")+plan.cases.map((c,i)=>row(end+2+i*6/plan.pages.solutionsPerPage,"Case "+pad(i+1))).join(""):"");
@@ -123,11 +132,12 @@ new ResizeObserver(fit).observe(stage);
 function show(title,body){
   modal.innerHTML=`<header><h2 id="dialog-heading">${title}</h2><button data-act="close" aria-label="Close">${icon("x")}</button></header>${body}`;
   if(!modal.open)modal.showModal();
+  modal.scrollTop=0;
 }
 function libraryView(){
   show("Book library",`<div class="row"><button data-act="new" class="primary">${icon("plus")}New book</button><button data-act="import" class="secondary">${icon("upload")}Import manifest</button></div>
    <p>Saved in this browser. Export a manifest to keep a portable copy.</p>
-   ${library.length?library.map(({id,manifest},i)=>`<div class="entry"><button data-open="${i}"><b>${h(manifest.config.title)}</b><small>Vol. ${manifest.config.volume} · ${manifest.config.caseCount} cases · ${h(manifest.config.trim)} in</small></button><button data-copy="${i}" title="Duplicate as next volume">${icon("copy")}</button><button data-delete="${i}" title="Remove saved book">${icon("trash")}</button></div>`).join(""):"<p>No saved books yet. Use Save book to add the current volume.</p>"}`)
+   ${library.length?library.map(({id,manifest},i)=>`<div class="entry"><button data-open="${i}"><b>${h(manifest.config.title)}</b><small>Vol. ${manifest.config.volume} · ${manifest.version===1||manifest.config.edition===1?"Original":"Revised"} · ${manifest.config.caseCount} cases · ${h(manifest.config.trim)} in</small></button><button data-copy="${i}" title="Duplicate as next volume">${icon("copy")}</button><button data-delete="${i}" title="Remove saved book">${icon("trash")}</button></div>`).join(""):"<p>No saved books yet. Use Save book to add the current volume.</p>"}`)
 }
 function save(){
   const id=activeId||crypto.randomUUID();
@@ -140,24 +150,39 @@ function duplicate(c){
   let volume=c.volume+1;
   while(library.some(x=>x.manifest.config.volume===volume))volume++;
   if(volume>999)throw Error("No more volumes in this range.");
-  activeId=null;apply(createBookPlan({...c,volume,edits:{},variants:[]}),7);modal.close();notice("New volume created with fresh grids and the default case texts.");
+  activeId=null;apply(createBookPlan({...c,volume,edition:2,edits:{},variants:[]}),7);modal.close();notice("New volume created with fresh grids and the default case texts.");
 }
 function edit(){
   const i=Math.floor((focusedPage-7)/8), c=plan.cases[i];
   show("Edit case "+pad(i+1),`<form id="writing">${input("Case title","title",42,c)}
     <label>Briefing<textarea name="story" rows="5" maxlength="280">${h(c.story)}</textarea></label>
-    <div class="cast-edit">${c.groups[0].map((s,k)=>input(s.role,"name"+k,22,{["name"+k]:s.name})).join("")}</div>
-    <p>The evidence and answer key will follow your suspect names.</p><p role="alert"></p>
-    <div class="row"><button class="secondary" type="button" data-act="resetcase">Restore original</button><button class="primary" type="submit">Apply changes</button></div></form>`);
+    <p>Use Characters to edit names, roles and portraits.</p><p role="alert"></p>
+    <div class="row"><button class="secondary" type="button" data-act="resetcase">Restore story</button><button class="primary" type="submit">Apply changes</button></div></form>`);
   $("#writing").onsubmit=e=>{
     e.preventDefault();
-    const data=new FormData(e.target), item={title:data.get("title"),story:data.get("story"),cast:[0,1,2,3].map(k=>data.get("name"+k))};
+    const data=new FormData(e.target), item={...plan.config.edits[i],title:data.get("title"),story:data.get("story")};
     try{
       apply(createBookPlan({...plan.config,edits:{...plan.config.edits,[i]:item}}),c.page);
       modal.close();pane("proof")
     }catch(error){$("#writing [role=alert]").textContent=error.message}
   }
 }
+function artwork(kind,slot=0){
+  const i=Math.floor((focusedPage-7)/8), c=plan.cases[i];
+  if(!c)return;
+  function save(patch){
+    const edits={...plan.config.edits,[i]:{...plan.config.edits[i],...patch}};
+    const next=createBookPlan({...plan.config,edits});
+    apply(next,c.page);modal.close();pane("proof");
+    if(kind==="cast"&&!c.showFaces)notice("Cast updated. Turn on suspect portraits in Book settings to print the drawings.");
+  }
+  (kind==="cast"?chooseCast:chooseScene)({modal,show,c,plan,save,slot});
+}
+paper.onclick=e=>{
+  const art=e.target.closest("[data-art]");if(!art)return;
+  focusedPage=Number(art.closest(".book-page").dataset.page);
+  artwork(art.dataset.art==="portrait"?"cast":"scene",[...paper.querySelectorAll(".portrait")].indexOf(art));
+};
 const choices=[
  ["package","package","KDP package","ZIP with the manuscript and UK/US upload sheet"],
  ["interior","file","Interior PDF","Print manuscript with marked solutions"],
@@ -183,7 +208,7 @@ async function generate(kind){
   busy=true;$$("dialog button").forEach(b=>b.disabled=true);
   status.textContent="Preparing pages…";
   try{
-    const {exportBookPdf,exportKdpUploadPdf,checkFit}=await import("./src/export-pdf.js?v=102");
+    const {exportBookPdf,exportKdpUploadPdf,checkFit}=await import("./src/export-pdf.js?v=202");
     if(kind==="print"){
       const print=$("#print");print.className="book-pages";print.dataset.ink=plan.config.ink;
       print.innerHTML=html.join("");print.hidden=false;print.classList.add("pdf-layout");
@@ -195,7 +220,7 @@ async function generate(kind){
     if(kind!=="sheet"&&!files.interior)files.interior=await exportBookPdf(plan,(n,total)=>status.textContent=`Preparing page ${n} of ${total}…`);
     if(kind!=="interior"&&!files.sheet)files.sheet=await exportKdpUploadPdf(plan);
     if(kind==="package"&&!files.package){
-      const {zipFiles}=await import("./src/zip-files.js?v=102");
+      const {zipFiles}=await import("./src/zip-files.js?v=202");
       files.package=await zipFiles(["interior","sheet"].map(key=>({name:names[key],blob:files[key]})));
     }
     download(files[kind],names[kind]);status.textContent=`Ready · ${names[kind]}`;
@@ -218,8 +243,19 @@ const actions={
     const variants=[...plan.config.variants],i=Math.floor((focusedPage-7)/8)*6+(focusedPage-7)%8-1;
     variants[i]++;apply(createBookPlan({...plan.config,variants}));notice("New grid generated. The evidence and verdict are unchanged.");
   },
+  upgrade:()=>{
+    const next=createBookPlan({...plan.config,edition:2,portraits:"show",sceneStyle:"varied"});
+    const original=manifestFor(plan);
+    const same=library.some(x=>x.id===activeId&&JSON.stringify(manifestFor(bookPlanFromManifest(x.manifest)))===JSON.stringify(original));
+    if(!same&&!write("library",[{id:crypto.randomUUID(),manifest:original},...library]))return;
+    library=read("library",library);
+    activeId=null;apply(next,7);pane("proof");notice("Original kept in the library. You’re editing the illustrated copy.");
+  },
+  cast:()=>artwork("cast"),scene:()=>artwork("scene"),
   duplicate:()=>duplicate(plan.config),edit,resetcase:()=>{
-    const edits={...plan.config.edits};delete edits[Math.floor((focusedPage-7)/8)];apply(createBookPlan({...plan.config,edits}));modal.close()
+    const i=Math.floor((focusedPage-7)/8),edits={...plan.config.edits};
+    if(edits[i])edits[i]={...edits[i],title:"",story:""};
+    apply(createBookPlan({...plan.config,edits}));modal.close()
   },
   next:()=>turn(1),back:()=>turn(-1),fit:()=>{zoom=0;fit()},
   plus:()=>{zoom=Math.min(2.5,scale+.1);fit()},minus:()=>{zoom=Math.max(.2,scale-.1);fit()},

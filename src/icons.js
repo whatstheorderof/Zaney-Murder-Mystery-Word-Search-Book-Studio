@@ -1,4 +1,6 @@
 const paths={
+ people:"M2 20v-2a6 6 0 0112 0v2M8 4a3 3 0 100 6 3 3 0 000-6M16 5a3 3 0 010 6m1 2a6 6 0 015 6v1",
+ landscape:"M3 4h18v16H3zM3 17l6-7 5 6 3-3 4 4M16 7a1.5 1.5 0 1 0 .01 3 1.5 1.5 0 0 0-.01-3",
  books:"M3 4v16M7 4v16M11 5v15M15 5l5 14M3 8h4M3 16h4",save:"M4 3h12l5 5v13H3V3zM7 3v6h9V3M7 21v-8h10v8",
  download:"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",down:"m6 9 6 6 6-6",right:"m9 6 6 6-6 6",left:"m15 6-6 6 6 6",
  sliders:"M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11M10 4h4v4h-4zM15 10h4v4h-4zM6 16h4v4H6z",

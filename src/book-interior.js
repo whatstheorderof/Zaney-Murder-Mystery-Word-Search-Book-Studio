@@ -1,4 +1,4 @@
-import { BRAND_STYLES, DIFFICULTIES } from "./puzzle-engine.js?v=102";
+import { BRAND_STYLES, DIFFICULTIES } from "./puzzle-engine.js?v=202";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -63,21 +63,17 @@ function copyrightPage(plan, number) {
 
 const h=escapeHtml;
 export const pad=n=>String(n).padStart(2,"0");
-export const scenes=[[0,339],[344,286],[636,300],[942,312]];
-export function illustration(n){
-  const [start,height]=scenes[n];
-  return `<div class="engraving" data-scene="${n}" style="aspect-ratio:1254/${height};background-size:100% auto;background-position:center ${100*start/(1254-height)}%"></div>`;
-}
+import {cropMarkup} from "./artwork.js?v=202";
 const header=(l,r)=>`<div class="run"><b>${l}</b><span>${r}</span></div>`;
 const heading=t=>`<div class="ornament"><i></i><b>${t}</b><i></i></div>`;
 const nextPage=(plan,i)=>9+8*plan.cases.length+i*(6/plan.pages.solutionsPerPage);
-function brief(c){
+function brief(c,classic){
   return `<div class="brief">
-    <div class="first">${heading("C A S E   "+pad(c.number))}<h2>${h(c.title)}</h2>${illustration(c.scene)}
+    <div class="first">${heading(classic?"C A S E   "+pad(c.number):"CASE "+pad(c.number)+"   /   "+h(c.site.toUpperCase()))}<h2>${h(c.title)}</h2>${cropMarkup("scene",c.scene)}
     <p class="prose">${h(c.story)}</p></div>
     <div class="second">${heading("THE SUSPECTS")}
-    <div class="cast">${c.groups[0].map(s=>`<div><b>${h(s.name)}</b><span>${s.role}</span></div>`).join("")}</div>
-    <div class="mission"><b>Your assignment</b><p>Search six grids for evidence. Use the record on page ${c.page+7} to identify the killer, the scene and the weapon.</p></div></div>
+    <div class="cast ${c.showFaces?"illustrated":""}">${c.groups[0].map((s,j)=>`<div>${c.showFaces?cropMarkup("portrait",c.faces[j]):""}<div><b>${h(s.name)}</b><span>${h(s.role)}</span></div></div>`).join("")}</div>
+    ${classic?`<div class="mission"><b>Your assignment</b><p>Search six grids for evidence. Use the record on page ${c.page+7} to identify the killer, the scene and the weapon.</p></div>`:`<p class="charge">Six searches follow. Record the killer, the room and the weapon on page ${c.page+7}.</p>`}</div>
   </div>`;
 }
 function grid(p,solved=false){
@@ -136,7 +132,7 @@ export function bookPages(plan){
   add(`<div class="contents"><h2>Case files</h2>${list([...cases.map(c=>[pad(c.number)+"   "+c.title,c.page]),["Solutions",7+8*cases.length]])}</div>`);
   add(`<div class="notebook"><h2>Detective’s notebook</h2><div class="ruled">${"<i></i>".repeat(14)}</div></div>`);
   for(const c of cases){
-    add(brief(c));
+    add(brief(c,plan.config.edition===1));
     for(const p of c.puzzles)add(search(c,p));
     add(verdict(c,plan));
   }

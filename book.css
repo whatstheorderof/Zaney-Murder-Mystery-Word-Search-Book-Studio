@@ -105,7 +105,7 @@
 .page-content .book-subtitle,.page-content .book-imprint{margin:2cqh auto}
 .title-page h1{font-size:clamp(21pt,7cqw,39pt)}
 .title-page .book-kicker{margin-bottom:4cqh}
-.engraving{background-image:url("./assets/scenes.png");background-repeat:no-repeat;width:min(100%,4.18in);margin:auto}
+.engraving{background-repeat:no-repeat;width:min(100%,4.18in);margin:auto}
 .ornament,.run,.blanks,.answers,.answers b,.toc-row{display:flex;align-items:center;gap:1em;font:700 var(--small)/1.25 var(--puzzle-font)}
 .ornament{color:var(--brand-accent);justify-content:center}
 .ornament i,.answers i,.toc-row i{border-top:1px solid currentColor;flex:1}
@@ -195,3 +195,15 @@
 
 .sample .gridbox{height:100%}
 
+
+.portrait{background-repeat:no-repeat;width:min(.87in,13cqw,10cqh);flex-shrink:0}
+.illustrated>div{display:flex;align-items:center;text-align:left;gap:1.7cqw;min-width:0}
+.illustrated>div>div:last-child{min-width:0;overflow-wrap:anywhere}
+.illustrated b{font-size:1.04em}
+.charge{font:400 .96em/1.4 "Source Serif 4",serif;text-align:left;border-top:1px solid #888;padding-top:1.6cqh}
+.layout-compact .illustrated b{font-size:1em}
+.layout-compact .brief .first h2{margin:1.5cqh 0 2cqh}
+.layout-compact .first .prose{margin-top:2cqh}
+:is(.layout-landscape,.layout-square) .illustrated .portrait{width:min(.73in,10cqh)}
+.layout-landscape .cast.illustrated{gap:1cqh}
+.layout-landscape .charge{font-size:.85em}

@@ -1,7 +1,8 @@
 import { drawObject, pushGraphicsState, popGraphicsState, translate, scale, PDFDocument, PDFName, PDFString, grayscale, rgb } from "../vendor/pdf-lib-1.17.1.mjs";
-import "../vendor/fontkit-1.1.1.js?v=102";
-import { bookPages, pageTrimInsets, scenes } from "./book-interior.js?v=102";
-import { kdpUploadSheet } from "./kdp-upload.js?v=102";
+import "../vendor/fontkit-1.1.1.js?v=202";
+import {characters,panoramas} from "./artwork.js?v=202";
+import { bookPages, pageTrimInsets } from "./book-interior.js?v=202";
+import { kdpUploadSheet } from "./kdp-upload.js?v=202";
 
 const point = 72 / 96;
 const fontFiles = new Map([
@@ -163,26 +164,30 @@ async function paintText(pdf, page, node, css, origin, context, fonts) {
   }
 }
 
-// The four panoramas share a print plate. Extract at native pixel size once per document.
-async function sceneImage(pdf, index, cache) {
-  if (cache.has(index)) return cache.get(index);
-  const img = new Image();
-  img.src = new URL("../assets/scenes.png", import.meta.url).href;
-  await img.decode();
-  const [y, height] = scenes[index];
+// Decode each source sheet once, then cache the native-resolution greyscale crops.
+async function illustrationImage(pdf, {art,id}, cache) {
+  const key=art+"-"+id;
+  if (cache.has(key)) return cache.get(key);
+  const {url,x,y,width,height}=(art==="portrait"?characters:panoramas)[id];
+  if (!cache.has(url)) {
+    const img=new Image();
+    img.src=url;
+    await img.decode();
+    cache.set(url,img);
+  }
   const canvas = document.createElement("canvas");
-  canvas.width = img.width;
+  canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(img, 0, -y);
-  const pixels = ctx.getImageData(0, 0, img.width, height).data;
-  const grey = new Uint8Array(img.width * height);
+  ctx.drawImage(cache.get(url), -x, -y);
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  const grey = new Uint8Array(width * height);
   for (let i=0; i<grey.length; i++) grey[i]=pixels[4*i+1];
   // Embed a single-channel XObject, so the print plate adds no colour separations.
-  const object = pdf.context.flateStream(grey, { Type:"XObject", Subtype:"Image", Width:img.width,
+  const object = pdf.context.flateStream(grey, { Type:"XObject", Subtype:"Image", Width:width,
     Height:height, ColorSpace:"DeviceGray", BitsPerComponent:8 });
   const ref = pdf.context.register(object);
-  cache.set(index,ref);
+  cache.set(key,ref);
   return ref;
 }
 
@@ -194,8 +199,8 @@ async function paintPage(pdf, page, sheet, context, fonts, images) {
     const rect = element.getBoundingClientRect();
     const box = boxOf(rect, origin);
     if (!rect.width && !rect.height) continue;
-    if (element.hasAttribute("data-scene")) {
-      const ref = await sceneImage(pdf, Number(element.dataset.scene), images);
+    if (element.hasAttribute("data-art")) {
+      const ref = await illustrationImage(pdf, element.dataset, images);
       const name = page.node.newXObject("Scene",ref);
       page.pushOperators(pushGraphicsState(),translate(box.x,box.y),scale(box.width,box.height),drawObject(name),popGraphicsState());
     }

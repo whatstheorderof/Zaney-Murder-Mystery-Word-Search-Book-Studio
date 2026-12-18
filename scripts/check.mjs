@@ -65,3 +65,44 @@ const zip=await zipFiles([{name:"demo.pdf",blob:new Blob(["pdf"])}]);
 assert.equal(await zip.slice(0,2).text(),"PK");
 console.log("Page plans, bleed, editing, regeneration, manifests and ZIP checks passed.");
 
+
+import {characters,profiles,panoramas} from "../src/artwork.js";
+import {readFileSync} from "node:fs";
+assert.equal(new Set([...characters,...profiles].map(person=>person.name)).size,96);
+assert.equal(new Set(p.cases.flatMap(c=>c.faces)).size,48);
+assert.equal(new Set(p.cases.map(c=>c.scene)).size,12);
+const second=createBookPlan({volume:2});
+assert.equal(new Set([p,second].flatMap(b=>b.cases.flatMap(c=>c.groups[0].map(s=>s.name)))).size,96);
+assert.equal(new Set([...p.cases,...second.cases].map(c=>c.story)).size,24);
+for(const item of [...characters,...panoramas]){
+  const bytes=readFileSync(new URL(item.url));
+  assert.equal(bytes.readUInt32BE(16),item.size);
+  assert.equal(bytes.readUInt32BE(20),item.size);
+  assert.ok(item.x>=0&&item.y>=0&&item.x+item.width<=item.size&&item.y+item.height<=item.size);
+}
+for(const [scene] of panoramas.entries()){
+  const chosen=profiles.slice(scene*4,scene*4+4);
+  const edits={0:{scene,faces:chosen.map(p=>p.id),cast:chosen.map(p=>p.name),roles:chosen.map(p=>p.role)}};
+  const edited=createBookPlan({edits});
+  assert.deepEqual(edited.puzzles,p.puzzles);
+  assert.equal(edited.cases[0].scene,scene);
+  assert.equal(edited.cases[0].groups[0][0].role,chosen[0].role);
+  assert.ok(bookPages(edited)[13].includes(chosen[0].name));
+  assert.ok(bookPages(edited)[105].includes(edited.cases[0].truth[0].name));
+  const saved=JSON.parse(JSON.stringify(manifestFor(edited)));
+  assert.deepEqual(bookPlanFromManifest(saved),edited);
+  saved.config.edits[0].scene=(scene+1)%panoramas.length;
+  assert.throws(()=>bookPlanFromManifest(saved));
+}
+for(const edit of [{faces:[3,3]},{faces:[-2]},{scene:12},{scene:"url"}])
+  assert.throws(()=>createBookPlan({edits:{0:edit}}));
+assert.ok(!bookPages(createBookPlan({portraits:"hide"}))[6].includes('data-art="portrait"'));
+assert.ok(bookPages(createBookPlan({edits:{0:{roles:["A < B"]}}}))[6].includes("A &lt; B"));
+assert.ok(createBookPlan({sceneStyle:"sketch"}).cases.every(c=>c.scene>=4));
+assert.ok(createBookPlan({sceneStyle:"classic"}).cases.every(c=>c.scene===c.setting));
+const legacy=bookPlanFromManifest(JSON.parse(readFileSync(new URL("./v1-sample.json",import.meta.url))));
+assert.equal(legacy.config.edition,1);
+assert.equal(legacy.config.portraits,"hide");
+assert.deepEqual(legacy.puzzles,p.puzzles);
+assert.deepEqual(bookPlanFromManifest(manifestFor(legacy)),legacy);
+console.log("Portrait, panorama, character, proof and legacy manifest checks passed.");
