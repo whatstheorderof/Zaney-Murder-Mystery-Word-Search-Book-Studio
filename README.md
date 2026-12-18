@@ -18,15 +18,17 @@ Set **Print settings → KDP bleed** before exporting. All manuscript pages use 
 
 | Studio option | Panorama | Select in KDP |
 | --- | --- | --- |
-| No bleed (default) | Fills the width between the safe margins. Choose this for the most protection against cutting variation. | No bleed |
-| Full bleed + Protect binding | Keeps the page-count-based gutter at the spine and extends to the outer cut. This is the default binding option. | Bleed (PDF only) |
+| Full bleed + Protect binding (default) | Keeps the page-count-based gutter at the spine and extends to the outer cut. | Bleed (PDF only) |
+| No bleed | Fills the width between the safe margins. Choose this for the most protection against cutting variation. | No bleed |
 | Full bleed + Print to spine | Runs from the spine to the outside edge. Binding can obscure some of the inner edge. | Bleed (PDF only) |
 
 **Guides** shows trim and text boundaries. **Trimmed** simulates the nominal cut on bleed pages. Neither overlay prints. Actual cuts and binding may vary. For a 7 × 10 in trim the bleed PDF is 7.125 × 10.25 in, with 0.125 in added at the top, bottom and outside, alternating sides. The drawing ends at the outer trim. Only a reflected extension fills the extra strip. Bleed packages have distinct file names and a matching upload sheet.
 
-Use the direct PDF export. It sets the trim and bleed boxes and checks artwork placement, text bounds and portrait spacing. Greyscale illustrations are resampled to at least 300 pixels per printed inch when enlarged. This preserves the source composition without adding new drawing detail. Review fine lines and outer edges in KDP Print Previewer and order a proof before publication. See [KDP trim, bleed and margins](https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6) and [paperback submission guidelines](https://kdp.amazon.com/en_US/help/topic/G201857950).
+Use the direct PDF export. It sets the trim and bleed boxes and checks artwork placement, text bounds and portrait spacing. It embeds the source pixels in greyscale and stops if an illustration falls below 300 pixels per printed inch (PPI) or the file dimensions have changed. Browser print drivers can change the resolution or page size.
 
-Earlier saved books and manifests keep their stories, artwork selections and puzzle seeds. Re-exporting uses the new case layout. Earlier full-bleed books default to the protected gutter.
+The 12 panoramas are 2,103 or 2,172 pixels wide. The 48 portraits and 12 companion drawings each have 627 × 627 pixels. On the default 7 × 10 in layout, the panorama spans 6.625 in inside the cut and prints at 317 PPI or higher. The portraits print at about 463 PPI. When the available illustration width exceeds 7 in, or on a landscape page, a matching vignette sits beside the scene on the binding side. This keeps the full band illustrated without enlarging the scene beyond its resolution limit.
+
+Earlier saved books and manifests keep their explicit print settings, stories, artwork selections and puzzle seeds. If a full-bleed book has no binding preference, it gets a protected gutter. Re-exporting uses the redrawn art for each selection. Keep the previous PDF for an identical reprint. Review fine lines and outer edges in KDP Print Previewer and order a proof before publication. See [KDP trim, bleed and margins](https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6) and [paperback submission guidelines](https://kdp.amazon.com/en_US/help/topic/G201857950).
 
 ## Casting and illustration
 
@@ -34,7 +36,7 @@ Earlier saved books and manifests keep their stories, artwork selections and puz
 - In **Characters**, select one of the four current suspects at the top. Pick from 48 new characters with occupations, 48 original names with roles from the setting, or **Portrait only** to keep the writing. Edit the name and role directly. **Recast all four** uses the selected collection. **Apply cast** updates the case, verdict and solution together. Each case needs four distinct names and four distinct portraits. Hover over a gallery picture to see if it appears elsewhere.
 - In **Panoramas**, the three views for the current setting come first. A choice from another setting changes only the picture. Check the story still fits. **Use book setting** clears the individual override. Closing a gallery discards uncommitted changes.
 - Per-case choices take priority over book settings. **Restore cast** clears the overrides for all four suspects in that case. Story, illustration and cast edits do not reseed searches. Save your book before changing the setting.
-- Original version 1 manifests reopen with their original stories, old engravings and names-only layout. **Make illustrated copy** keeps the original in the library and creates a separate draft with the revised openings and illustrated layout. Custom edits are retained. New manifests require studio version 2 or later.
+- Original version 1 manifests reopen with their original stories, redrawn classic scenes and names-only layout. **Make illustrated copy** keeps the original in the library and creates a separate draft with the revised openings and illustrated layout. Custom edits are retained. New manifests require studio version 2 or later.
 
 ## Content and reproducibility
 
@@ -42,7 +44,7 @@ The opening stories, cast and illustrations come from a finite library. Mixed vo
 
 A seeded generator adapts Zaney Search’s placements and path checks. It scans all eight directions for accidental duplicate targets. Each numbered target hides one clue letter in an unused square below its first letter. Every pair of clues identifies one of four candidates. The generator verifies all three deductions by reading evidence from the finished grids. The same recipe and studio release reproduce the same puzzles. Changing the title or print format does not change the grids. Volume and setting select new seeds. The export dialog warns about matching grids in other locally saved books.
 
-The PDF renderer, upload sheet, font files and ZIP writer are adapted from Zaney Suguru + Sakuro Book Studio. The cast includes names from Zaney Logic. The print faces and vendored libraries include their licences. See assets/ARTWORK.md for illustration provenance.
+The PDF renderer, upload sheet, font files and ZIP writer are adapted from Zaney Suguru + Sakuro Book Studio. The cast includes names from Zaney Logic. The print faces and vendored libraries include their licences. See [print artwork and prompts](assets/PRINT-ARTWORK.md) for current illustrations and [earlier artwork](assets/ARTWORK.md) for the original editions.
 
 ## Verification
 

@@ -160,17 +160,17 @@ export function pagePlanFor(input = {}) {
 }
 
 
-import { generatePuzzle, validatePuzzle, normalizeWords } from "./search-engine.js?v=211";
-import { settings, extras, names, evidence, general, traits, weapons, accounts } from "./cases.js?v=211";
+import { generatePuzzle, validatePuzzle, normalizeWords } from "./search-engine.js?v=220";
+import { settings, extras, names, evidence, general, traits, weapons, accounts } from "./cases.js?v=220";
 
-import {characters,profiles,panoramas,defaultScene,sceneStyles} from "./artwork.js?v=211";
-import {openings} from "./openings.js?v=211";
+import {characters,profiles,panoramas,defaultScene,sceneStyles} from "./artwork.js?v=220";
+import {openings} from "./openings.js?v=220";
 
 export const DEFAULT_BOOK_CONFIG = {
   title:"The Blackthorn Files", author:"Zaney", series:"Zaney Murder Mysteries", imprint:"Zaney Press",
   subtitle:"", subtitleMode:"auto", volume:1, year:new Date().getFullYear(), caseCount:12,
   setting:"mixed", difficulty:"ascending", ascendingLevels:["easy","medium","hard"],
-  brand:"teal", stylePack:"editorial", trim:"7x10", bleed:"none", binding:"safe", ink:"bw", sceneStyle:"varied", portraits:"show", company:"auto", edition:2, edits:{}
+  brand:"teal", stylePack:"editorial", trim:"7x10", bleed:"full", binding:"safe", ink:"bw", sceneStyle:"varied", portraits:"show", company:"auto", edition:2, edits:{}
 };
 const clean=(t,n)=>String(t??"").trim().replace(/\s+/g," ").slice(0,n);
 export function normalizeBookConfig(input={}) {

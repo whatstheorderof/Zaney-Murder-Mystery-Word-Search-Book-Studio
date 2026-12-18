@@ -1,5 +1,5 @@
-import { pagePlanFor, slugify, typographyFor } from "./puzzle-engine.js?v=211";
-import { escapeHtml, sheet } from "./book-interior.js?v=211";
+import { pagePlanFor, slugify, typographyFor } from "./puzzle-engine.js?v=220";
+import { escapeHtml, sheet } from "./book-interior.js?v=220";
 
 const TITLE_LIMIT = 200;
 const guideTitle = "KDP paperback upload sheet";
@@ -65,9 +65,9 @@ export function kdpUploadSheet(plan) {
   const filenames = kdpFilenames(config);
   // Put the working guide on its own US Letter pages, independently of the book's trim and ink.
   const guide = {
-    config: { ...config, title: `${guideTitle} - ${config.title}`, ink: "bw", brand: "mono" },
+    config: { ...config, title: `${guideTitle} - ${config.title}`, bleed: "none", ink: "bw", brand: "mono" },
     typography: typographyFor({ stylePack: "editorial" }),
-    pages: pagePlanFor({ trim: "8.5x11" })
+    pages: pagePlanFor({ trim: "8.5x11", bleed: "none" })
   };
   const detailsPage = `<div class="kdp-guide">
     <header><p class="kdp-kicker">Amazon.co.uk / Amazon.com</p><h1>${guideTitle}</h1>

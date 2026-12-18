@@ -1,8 +1,8 @@
 import { drawObject, pushGraphicsState, popGraphicsState, translate, scale, PDFDocument, PDFName, PDFString, grayscale, rgb } from "../vendor/pdf-lib-1.17.1.mjs";
-import "../vendor/fontkit-1.1.1.js?v=211";
-import {characters,panoramas} from "./artwork.js?v=211";
-import { bookPages, pageTrimInsets } from "./book-interior.js?v=211";
-import { kdpUploadSheet } from "./kdp-upload.js?v=211";
+import "../vendor/fontkit-1.1.1.js?v=220";
+import {artLibrary,MIN_PPI} from "./artwork.js?v=220";
+import { bookPages, pageTrimInsets } from "./book-interior.js?v=220";
+import { kdpUploadSheet } from "./kdp-upload.js?v=220";
 
 const point = 72 / 96;
 const fontFiles = new Map([
@@ -164,42 +164,56 @@ async function paintText(pdf, page, node, css, origin, context, fonts) {
   }
 }
 
-// Match the proof's crop, including the reflected strips outside the original.
-// Never reduce the source resolution. Larger placements are resampled for print.
+// Embed the native crop 1:1. The only added pixels are the expendable bleed
+// strip, copied directly from the outside edge. Never upsample a print original.
+function checkResolution(element,rect){
+  const {art,id}=element.dataset;
+  const image=artLibrary[art][id];
+  const ppi=Math.min(image.width*96/rect.width,image.height*96/rect.height);
+  if(!Number.isFinite(ppi)||ppi<MIN_PPI)
+    throw Error(`Page ${element.closest(".book-page").dataset.page} has a ${art} below ${MIN_PPI} PPI. Choose a smaller trim.`);
+  return image;
+}
 async function illustrationImage(pdf, element, cache, box) {
   const {art,id}=element.dataset;
-  const {url,x,y,width:w,height:h}=(art==="portrait"?characters:panoramas)[id];
-  const rect=element.getBoundingClientRect();
-  const band=art==="scene"?element.parentElement.getBoundingClientRect():rect;
-  const ratio=Math.max(300/72,w/(rect.width*point),h/box.height);
-  const width=Math.ceil(box.width*ratio), height=Math.ceil(box.height*ratio);
-  const left=Math.round((rect.left-band.left)*width/band.width);
-  const right=Math.round((band.right-rect.right)*width/band.width);
-  const centre=width-left-right;
-  const key=[art,id,width,height,left,right].join("/");
-  if (cache.has(key)) return cache.get(key);
-  if (!cache.has(url)) {
+  const {url,x,y,width:w,height,fileWidth,fileHeight}=checkResolution(element,element.getBoundingClientRect());
+  const sheet=element.closest(".book-page");
+  const bleed=art==="scene"&&sheet.dataset.bleed==="extended";
+  const extra=bleed?Math.ceil(w*9/(box.width-9)):0;
+  const left=sheet.classList.contains("even")?extra:0;
+  const width=w+extra;
+  if(Math.min(width*72/box.width,height*72/box.height)<MIN_PPI)
+    throw Error(`Print image falls below ${MIN_PPI} PPI on page ${sheet.dataset.page}.`);
+  const key=[art,id,extra,left].join("/");
+  if(cache.has(key))return cache.get(key);
+  // A single plate is needed for each group of four portraits. Bound the
+  // decoded-image cache independently of PDF object deduplication.
+  if(cache.lastUrl!==url){
     const img=new Image();
     img.src=url;
     await img.decode();
-    cache.set(url,img);
+    if(img.naturalWidth!==fileWidth||img.naturalHeight!==fileHeight)
+      throw Error("Unexpected print source dimensions for "+url.split("/").pop()+". Reload the studio before exporting.");
+    cache.lastImage=img;
+    cache.lastUrl=url;
   }
   const canvas=document.createElement("canvas");
-  canvas.width=width;
+  canvas.width=w;
   canvas.height=height;
   const ctx=canvas.getContext("2d");
-  ctx.imageSmoothingEnabled=true;
-  ctx.imageSmoothingQuality="high";
-  ctx.drawImage(cache.get(url),x,y,w,h,left,0,centre,height);
-  if(left||right){
-    // Copy exact output pixels, with the first and last columns at the folds.
-    ctx.setTransform(-1,0,0,1,width,0);
-    if(left)ctx.drawImage(canvas,left,0,left,height,width-left,0,left,height);
-    if(right)ctx.drawImage(canvas,width-2*right,0,right,height,0,0,right,height);
-  }
-  const pixels=ctx.getImageData(0,0,width,height).data;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(cache.lastImage,-x,-y);
+  const pixels=ctx.getImageData(0,0,w,height).data;
   const grey=new Uint8Array(width*height);
-  for(let i=0;i<grey.length;i++)grey[i]=pixels[4*i+1];
+  for(let row=0;row<height;row++){
+    const start=row*width+left;
+    for(let col=0;col<w;col++)grey[start+col]=pixels[4*(row*w+col)+1];
+    for(let i=0;i<extra;i++){
+      if(left)grey[start-1-i]=grey[start+i];
+      else grey[start+w+i]=grey[start+w-1-i];
+    }
+  }
+  canvas.width=canvas.height=0;
   const object=pdf.context.flateStream(grey,{Type:"XObject",Subtype:"Image",Width:width,
     Height:height,ColorSpace:"DeviceGray",BitsPerComponent:8});
   const ref=pdf.context.register(object);
@@ -217,11 +231,10 @@ async function paintPage(pdf, page, sheet, context, fonts, images) {
     if (!rect.width && !rect.height) continue;
     if (element.hasAttribute("data-art")) {
       if (element.dataset.art==="scene" && sheet.dataset.bleed==="extended") {
-        // Snap the outer edge to the PDF media boundary. Only the expendable
-        // 1/8 inch is reflected. The binding inset stays white on either side.
-        const gutter=parseFloat(getComputedStyle(sheet).getPropertyValue("--art-inside"))*72;
-        box.x=sheet.classList.contains("odd")?gutter:0;
-        box.width=page.getWidth()-gutter;
+        // The companion vignette, when present, has its own native XObject.
+        const outer=box.x+box.width;
+        if(sheet.classList.contains("even")){box.x=0;box.width=outer}
+        else box.width=page.getWidth()-box.x;
       }
       const ref = await illustrationImage(pdf, element, images, box);
       const name = page.node.newXObject("Scene",ref);
@@ -276,6 +289,7 @@ export function checkFit(sheet) {
         if(inner.top<r.top-1.5||inner.bottom>r.bottom+1.5)error("Suspect details overlap");
       }
     }
+    if(el.dataset.art)checkResolution(el,r);
     if(el.dataset.art==="portrait"&&(Math.abs(r.width-r.height)>1||r.width<32))error("Insufficient portrait space");
   }
 }

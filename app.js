@@ -1,10 +1,10 @@
-import {chooseCast,chooseScene} from "./src/editor.js?v=211";
-import {sceneStyles} from "./src/artwork.js?v=211";
-import {createBookPlan,manifestFor,bookPlanFromManifest,TRIM_SIZES,DIFFICULTIES,STYLE_PACKS,BRAND_STYLES,slugify} from "./src/puzzle-engine.js?v=211";
-import {settings} from "./src/cases.js?v=211";
-import {bookPages,escapeHtml as h,printPageStyle,pad} from "./src/book-interior.js?v=211";
-import {kdpFilenames} from "./src/kdp-upload.js?v=211";
-import {icon} from "./src/icons.js?v=211";
+import {chooseCast,chooseScene} from "./src/editor.js?v=220";
+import {sceneStyles,composition} from "./src/artwork.js?v=220";
+import {createBookPlan,manifestFor,bookPlanFromManifest,TRIM_SIZES,DIFFICULTIES,STYLE_PACKS,BRAND_STYLES,slugify} from "./src/puzzle-engine.js?v=220";
+import {settings} from "./src/cases.js?v=220";
+import {bookPages,escapeHtml as h,printPageStyle,pad} from "./src/book-interior.js?v=220";
+import {kdpFilenames} from "./src/kdp-upload.js?v=220";
+import {icon} from "./src/icons.js?v=220";
 
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const form=$("#config"), modal=$("#modal"), stage=$("#book-preview"), paper=$("#paper");
@@ -50,7 +50,7 @@ function controls(){
     ${pick("Character collection","company",{auto:"Alternate by volume",original:"Original cast",new:"New characters"})}
     ${pick("Panoramas","sceneStyle",sceneStyles)}
     ${pick("Suspect portraits","portraits",{show:"Show portraits",hide:"Names and roles only"})}
-    <p>Choose individual pictures in the case outline.</p>
+    <p>Panoramas · ${Math.min(...plan.cases.map(c=>composition(plan.pages,c.scene).ppi))} PPI minimum at trim.${plan.cases.some(c=>composition(plan.pages,c.scene).pair)?" A matching vignette fills the wider layout.":""}</p>
     </section><section><h2>Print settings</h2>
     ${pick("Trim size","trim",TRIM_SIZES,c.ink==="color"?["8.27x11.69"]:[])}
     ${pick("Ink","ink",{bw:"Black & white",color:"Colour"},c.trim==="8.27x11.69"?["color"]:[])}
@@ -222,7 +222,7 @@ async function generate(kind){
   busy=true;$$("dialog button").forEach(b=>b.disabled=true);
   status.textContent="Preparing pages…";
   try{
-    const {exportBookPdf,exportKdpUploadPdf,checkFit}=await import("./src/export-pdf.js?v=211");
+    const {exportBookPdf,exportKdpUploadPdf,checkFit}=await import("./src/export-pdf.js?v=220");
     if(kind==="print"){
       const print=$("#print");print.className="book-pages";print.dataset.ink=plan.config.ink;
       print.innerHTML=html.join("");print.hidden=false;print.classList.add("pdf-layout");
@@ -234,7 +234,7 @@ async function generate(kind){
     if(kind!=="sheet"&&!files.interior)files.interior=await exportBookPdf(plan,(n,total)=>status.textContent=`Preparing page ${n} of ${total}…`);
     if(kind!=="interior"&&!files.sheet)files.sheet=await exportKdpUploadPdf(plan);
     if(kind==="package"&&!files.package){
-      const {zipFiles}=await import("./src/zip-files.js?v=211");
+      const {zipFiles}=await import("./src/zip-files.js?v=220");
       files.package=await zipFiles(["interior","sheet"].map(key=>({name:names[key],blob:files[key]})));
     }
     download(files[kind],names[kind]);status.textContent=`Ready · ${names[kind]}`;

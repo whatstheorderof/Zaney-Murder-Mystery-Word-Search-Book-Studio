@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Studio print checks</title>
-<link rel="stylesheet" href="../fonts/book-fonts.css?v=211"><link rel="stylesheet" href="../book.css?v=211">
+<link rel="stylesheet" href="../fonts/book-fonts.css?v=220"><link rel="stylesheet" href="../book.css?v=220">
 <h1>Studio print checks</h1><pre id="report">Loading</pre><div class="pdf-layout"><div class="book-pages" data-ink="bw"></div></div>
 <script type="module">
-import {createBookPlan,TRIM_SIZES} from "../src/puzzle-engine.js?v=211";
-import {bookPages} from "../src/book-interior.js?v=211";
-import {checkFit,exportKdpUploadPdf,exportBookPdf} from "../src/export-pdf.js?v=211";
-import {kdpUploadSheet} from "../src/kdp-upload.js?v=211";
+import {createBookPlan,TRIM_SIZES} from "../src/puzzle-engine.js?v=220";
+import {bookPages} from "../src/book-interior.js?v=220";
+import {checkFit,exportKdpUploadPdf,exportBookPdf} from "../src/export-pdf.js?v=220";
+import {kdpUploadSheet} from "../src/kdp-upload.js?v=220";
 const report=document.querySelector("#report"), root=document.querySelector(".book-pages");
 async function run(){
  let count=0,failures={};

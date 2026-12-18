@@ -1,4 +1,4 @@
-import { BRAND_STYLES, DIFFICULTIES } from "./puzzle-engine.js?v=211";
+import { BRAND_STYLES, DIFFICULTIES } from "./puzzle-engine.js?v=220";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -63,14 +63,14 @@ function copyrightPage(plan, number) {
 
 const h=escapeHtml;
 export const pad=n=>String(n).padStart(2,"0");
-import {cropMarkup} from "./artwork.js?v=211";
+import {cropMarkup,panoramaMarkup} from "./artwork.js?v=220";
 const header=(l,r)=>`<div class="run"><b>${l}</b><span>${r}</span></div>`;
 const heading=t=>`<div class="ornament"><i></i><b>${t}</b><i></i></div>`;
 const nextPage=(plan,i)=>9+8*plan.cases.length+i*(6/plan.pages.solutionsPerPage);
-function brief(c,classic){
+function brief(c,classic,pages){
   return `<div class="brief">
     <div class="case-head">${heading(classic?"C A S E   "+pad(c.number):"CASE "+pad(c.number)+"   /   "+h(c.site.toUpperCase()))}<h2>${h(c.title)}</h2></div>
-    <div class="panorama">${cropMarkup("scene",c.scene)}</div>
+    ${panoramaMarkup(pages,c.scene)}
     <p class="prose">${h(c.story)}</p>
     ${heading("THE SUSPECTS")}
     <div class="cast ${c.showFaces?"illustrated":""}">${c.groups[0].map((s,j)=>`<div>${c.showFaces?cropMarkup("portrait",c.faces[j]):""}<div><b>${h(s.name)}</b><span>${h(s.role)}</span></div></div>`).join("")}</div>
@@ -133,7 +133,7 @@ export function bookPages(plan){
   add(`<div class="contents"><h2>Case files</h2>${list([...cases.map(c=>[pad(c.number)+"   "+c.title,c.page]),["Solutions",7+8*cases.length]])}</div>`);
   add(`<div class="notebook"><h2>Detective’s notebook</h2><div class="ruled">${"<i></i>".repeat(14)}</div></div>`);
   for(const c of cases){
-    add(brief(c,plan.config.edition===1));
+    add(brief(c,plan.config.edition===1,pages));
     for(const p of c.puzzles)add(search(c,p));
     add(verdict(c,plan));
   }

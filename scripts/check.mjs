@@ -66,7 +66,7 @@ assert.equal(await zip.slice(0,2).text(),"PK");
 console.log("Page plans, bleed, editing, regeneration, manifests and ZIP checks passed.");
 
 
-import {characters,profiles,panoramas} from "../src/artwork.js";
+import {characters,profiles,panoramas,details,composition,MIN_PPI} from "../src/artwork.js";
 import {readFileSync} from "node:fs";
 assert.equal(new Set([...characters,...profiles].map(person=>person.name)).size,96);
 assert.equal(new Set(p.cases.flatMap(c=>c.faces)).size,48);
@@ -74,11 +74,11 @@ assert.equal(new Set(p.cases.map(c=>c.scene)).size,12);
 const second=createBookPlan({volume:2});
 assert.equal(new Set([p,second].flatMap(b=>b.cases.flatMap(c=>c.groups[0].map(s=>s.name)))).size,96);
 assert.equal(new Set([...p.cases,...second.cases].map(c=>c.story)).size,24);
-for(const item of [...characters,...panoramas]){
+for(const item of [...characters,...panoramas,...details]){
   const bytes=readFileSync(new URL(item.url));
-  assert.equal(bytes.readUInt32BE(16),item.size);
-  assert.equal(bytes.readUInt32BE(20),item.size);
-  assert.ok(item.x>=0&&item.y>=0&&item.x+item.width<=item.size&&item.y+item.height<=item.size);
+  assert.equal(bytes.readUInt32BE(16),item.fileWidth);
+  assert.equal(bytes.readUInt32BE(20),item.fileHeight);
+  assert.ok(item.x>=0&&item.y>=0&&item.x+item.width<=item.fileWidth&&item.y+item.height<=item.fileHeight);
 }
 for(const [scene] of panoramas.entries()){
   const chosen=profiles.slice(scene*4,scene*4+4);
@@ -108,11 +108,24 @@ assert.deepEqual(bookPlanFromManifest(manifestFor(legacy)),legacy);
 console.log("Portrait, panorama, character, proof and legacy manifest checks passed.");
 
 import {kdpFilenames,kdpBookDetails} from "../src/kdp-upload.js";
+assert.equal(p.config.bleed,"full");
+assert.equal(p.config.binding,"safe");
+assert.equal(p.pages.panorama.inside,.375);
+assert.deepEqual(p.pages.paper,{width:7.125,height:10.25});
+assert.deepEqual(kdpUploadSheet(p).plan.pages.paper,{width:8.5,height:11});
+for(const character of characters)assert.equal(character.width,627);
 const editions=new Set();
 for(const trim of Object.keys(TRIM_SIZES)) {
   for(const [bleed,binding] of [["none","safe"],["full","safe"],["full","edge"]]){
     const plan=createBookPlan({trim,bleed,binding});
     const {pages,config}=plan;
+    for(const [index,scene] of panoramas.entries()){
+      const layout=composition(pages,index);
+      assert.ok(layout.ppi>=MIN_PPI);
+      assert.ok(scene.width/layout.sceneWidth>=MIN_PPI);
+      if(layout.pair)assert.ok(details[index].width/layout.detailWidth>=MIN_PPI);
+      assert.ok(Math.abs(layout.full+pages.panorama.inside+pages.panorama.outside-pages.paper.width)<1e-6);
+    }
     const extra=bleed==="full"?.125:0;
     assert.deepEqual(pageTrimInsets(pages,1),{left:0,right:extra,top:extra,bottom:extra});
     assert.deepEqual(pageTrimInsets(pages,2),{left:extra,right:0,top:extra,bottom:extra});
