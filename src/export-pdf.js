@@ -1,8 +1,8 @@
 import { drawObject, pushGraphicsState, popGraphicsState, translate, scale, PDFDocument, PDFName, PDFString, grayscale, rgb } from "../vendor/pdf-lib-1.17.1.mjs";
-import "../vendor/fontkit-1.1.1.js?v=202";
-import {characters,panoramas} from "./artwork.js?v=202";
-import { bookPages, pageTrimInsets } from "./book-interior.js?v=202";
-import { kdpUploadSheet } from "./kdp-upload.js?v=202";
+import "../vendor/fontkit-1.1.1.js?v=211";
+import {characters,panoramas} from "./artwork.js?v=211";
+import { bookPages, pageTrimInsets } from "./book-interior.js?v=211";
+import { kdpUploadSheet } from "./kdp-upload.js?v=211";
 
 const point = 72 / 96;
 const fontFiles = new Map([
@@ -164,29 +164,45 @@ async function paintText(pdf, page, node, css, origin, context, fonts) {
   }
 }
 
-// Decode each source sheet once, then cache the native-resolution greyscale crops.
-async function illustrationImage(pdf, {art,id}, cache) {
-  const key=art+"-"+id;
+// Match the proof's crop, including the reflected strips outside the original.
+// Never reduce the source resolution. Larger placements are resampled for print.
+async function illustrationImage(pdf, element, cache, box) {
+  const {art,id}=element.dataset;
+  const {url,x,y,width:w,height:h}=(art==="portrait"?characters:panoramas)[id];
+  const rect=element.getBoundingClientRect();
+  const band=art==="scene"?element.parentElement.getBoundingClientRect():rect;
+  const ratio=Math.max(300/72,w/(rect.width*point),h/box.height);
+  const width=Math.ceil(box.width*ratio), height=Math.ceil(box.height*ratio);
+  const left=Math.round((rect.left-band.left)*width/band.width);
+  const right=Math.round((band.right-rect.right)*width/band.width);
+  const centre=width-left-right;
+  const key=[art,id,width,height,left,right].join("/");
   if (cache.has(key)) return cache.get(key);
-  const {url,x,y,width,height}=(art==="portrait"?characters:panoramas)[id];
   if (!cache.has(url)) {
     const img=new Image();
     img.src=url;
     await img.decode();
     cache.set(url,img);
   }
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(cache.get(url), -x, -y);
-  const pixels = ctx.getImageData(0, 0, width, height).data;
-  const grey = new Uint8Array(width * height);
-  for (let i=0; i<grey.length; i++) grey[i]=pixels[4*i+1];
-  // Embed a single-channel XObject, so the print plate adds no colour separations.
-  const object = pdf.context.flateStream(grey, { Type:"XObject", Subtype:"Image", Width:width,
-    Height:height, ColorSpace:"DeviceGray", BitsPerComponent:8 });
-  const ref = pdf.context.register(object);
+  const canvas=document.createElement("canvas");
+  canvas.width=width;
+  canvas.height=height;
+  const ctx=canvas.getContext("2d");
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(cache.get(url),x,y,w,h,left,0,centre,height);
+  if(left||right){
+    // Copy exact output pixels, with the first and last columns at the folds.
+    ctx.setTransform(-1,0,0,1,width,0);
+    if(left)ctx.drawImage(canvas,left,0,left,height,width-left,0,left,height);
+    if(right)ctx.drawImage(canvas,width-2*right,0,right,height,0,0,right,height);
+  }
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  const grey=new Uint8Array(width*height);
+  for(let i=0;i<grey.length;i++)grey[i]=pixels[4*i+1];
+  const object=pdf.context.flateStream(grey,{Type:"XObject",Subtype:"Image",Width:width,
+    Height:height,ColorSpace:"DeviceGray",BitsPerComponent:8});
+  const ref=pdf.context.register(object);
   cache.set(key,ref);
   return ref;
 }
@@ -200,7 +216,14 @@ async function paintPage(pdf, page, sheet, context, fonts, images) {
     const box = boxOf(rect, origin);
     if (!rect.width && !rect.height) continue;
     if (element.hasAttribute("data-art")) {
-      const ref = await illustrationImage(pdf, element.dataset, images);
+      if (element.dataset.art==="scene" && sheet.dataset.bleed==="extended") {
+        // Snap the outer edge to the PDF media boundary. Only the expendable
+        // 1/8 inch is reflected. The binding inset stays white on either side.
+        const gutter=parseFloat(getComputedStyle(sheet).getPropertyValue("--art-inside"))*72;
+        box.x=sheet.classList.contains("odd")?gutter:0;
+        box.width=page.getWidth()-gutter;
+      }
+      const ref = await illustrationImage(pdf, element, images, box);
       const name = page.node.newXObject("Scene",ref);
       page.pushOperators(pushGraphicsState(),translate(box.x,box.y),scale(box.width,box.height),drawObject(name),popGraphicsState());
     }
@@ -222,11 +245,38 @@ async function paintPage(pdf, page, sheet, context, fonts, images) {
 export function checkFit(sheet) {
   const body=sheet.querySelector(".page-content");
   const limits=body.getBoundingClientRect();
+  const media=sheet.getBoundingClientRect(), bleed=sheet.dataset.bleed==="extended";
+  const error=message=>{throw new Error(message+" on page "+sheet.dataset.page+". Shorten the text or choose a larger trim.")};
+  const band=body.querySelector(".panorama");
+  if(band){
+    const r=band.getBoundingClientRect(), target=bleed?media:limits;
+    const scene=band.firstElementChild.getBoundingClientRect();
+    const css=getComputedStyle(sheet);
+    const gutter=parseFloat(css.getPropertyValue("--art-inside"))*96;
+    const outside=parseFloat(css.getPropertyValue("--art-outside"))*96;
+    const odd=sheet.classList.contains("odd");
+    const start=target.left+(bleed&&odd?gutter:0);
+    const end=target.right-(bleed&&!odd?gutter:0);
+    if(Math.abs(r.left-start)>0.5||Math.abs(r.right-end)>0.5||
+       Math.abs(scene.left-media.left-(odd?gutter:outside))>0.5||
+       Math.abs(media.right-scene.right-(odd?outside:gutter))>0.5)
+      error("Panorama does not fit the trim");
+  }
   for(const el of body.querySelectorAll("*")){
     const r=el.getBoundingClientRect();
-    if(r.width && (r.right>limits.right+1.5 || r.bottom>limits.bottom+1.5 || r.top<limits.top-1.5 || r.left<limits.left-1.5 ||
-        el.scrollWidth>el.clientWidth+2 && el.clientWidth>0))
-      throw new Error("Text exceeds the safe area on page "+sheet.dataset.page+". Shorten the text or choose a larger trim.");
+    const artwork=band?.contains(el);
+    const bounds=bleed&&artwork?media:limits;
+    const overhang=bleed&&(artwork||el.classList.contains("brief"));
+    if(r.width&&(r.right>bounds.right+1.5||r.bottom>limits.bottom+1.5||r.top<limits.top-1.5||r.left<bounds.left-1.5||
+        !overhang&&el.scrollWidth>el.clientWidth+2&&el.clientWidth>0))
+      error("Content exceeds the safe area");
+    if(el.matches(".cast>div")){
+      for(const child of el.children){
+        const inner=child.getBoundingClientRect();
+        if(inner.top<r.top-1.5||inner.bottom>r.bottom+1.5)error("Suspect details overlap");
+      }
+    }
+    if(el.dataset.art==="portrait"&&(Math.abs(r.width-r.height)>1||r.width<32))error("Insufficient portrait space");
   }
 }
 async function exportPages(plan, htmlPages, onProgress) {
@@ -253,6 +303,7 @@ async function exportPages(plan, htmlPages, onProgress) {
       await document.fonts.ready;
       const page = pdf.addPage([width, height]);
       const trim = pageTrimInsets(plan.pages, index + 1);
+      page.setBleedBox(0,0,width,height);
       page.setTrimBox(trim.left * 72, trim.bottom * 72, plan.pages.trim.width * 72, plan.pages.trim.height * 72);
       checkFit(sheet);
       await paintPage(pdf, page, sheet, context, fonts, images);

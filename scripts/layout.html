@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Studio print checks</title>
-<link rel="stylesheet" href="../fonts/book-fonts.css?v=202"><link rel="stylesheet" href="../book.css?v=202">
+<link rel="stylesheet" href="../fonts/book-fonts.css?v=211"><link rel="stylesheet" href="../book.css?v=211">
 <h1>Studio print checks</h1><pre id="report">Loading</pre><div class="pdf-layout"><div class="book-pages" data-ink="bw"></div></div>
 <script type="module">
-import {createBookPlan,TRIM_SIZES} from "../src/puzzle-engine.js?v=202";
-import {bookPages} from "../src/book-interior.js?v=202";
-import {checkFit,exportKdpUploadPdf,exportBookPdf} from "../src/export-pdf.js?v=202";
-import {kdpUploadSheet} from "../src/kdp-upload.js?v=202";
+import {createBookPlan,TRIM_SIZES} from "../src/puzzle-engine.js?v=211";
+import {bookPages} from "../src/book-interior.js?v=211";
+import {checkFit,exportKdpUploadPdf,exportBookPdf} from "../src/export-pdf.js?v=211";
+import {kdpUploadSheet} from "../src/kdp-upload.js?v=211";
 const report=document.querySelector("#report"), root=document.querySelector(".book-pages");
 async function run(){
  let count=0,failures={};
@@ -22,19 +22,19 @@ async function run(){
    }catch(e){
     const el=[...body.querySelectorAll("*")].find(el=>{const r=el.getBoundingClientRect();return r.width&&(r.right>b.right+1.5||r.bottom>b.bottom+1.5||r.top<b.top-1.5||r.left<b.left-1.5||el.scrollWidth>el.clientWidth+2&&el.clientWidth)});
     const msg=el?el.className+" "+el.tagName+" "+Math.round(el.getBoundingClientRect().bottom-b.bottom)+" "+(el.scrollWidth-el.clientWidth):e.message;
-    const k=label+" "+body.firstElementChild.className;
-    failures[k]??=msg+" p"+body.parentNode.dataset.page;
+    const k=root.firstElementChild.dataset.bleed+" "+label+" "+body.firstElementChild.className;
+    failures[k]??=e.message+" "+msg+" p"+body.parentNode.dataset.page;
    }
  };
- for(const trim of Object.keys(TRIM_SIZES)){
-  const plan=createBookPlan({trim,bleed:"full"}), pages=bookPages(plan);
+ for(const [bleed,binding] of [["none","safe"],["full","safe"],["full","edge"]])for(const trim of Object.keys(TRIM_SIZES)){
+  const plan=createBookPlan({trim,binding,bleed}), pages=bookPages(plan);
   const chosen=new Set([0,1,2,3,4,5,6,7,13,14,63,80,93,99,101,102,103,104,105,pages.length-1,pages.length-2]);
   for(const c of plan.cases)chosen.add(c.page-1);
-  for(const i of chosen)await check(pages[i],trim);
-  const second=createBookPlan({trim,volume:2,bleed:"full"}), secondPages=bookPages(second);
+  for(const i of chosen)await check(pages[i],trim+" "+binding);
+  const second=createBookPlan({trim,binding,volume:2,bleed}), secondPages=bookPages(second);
   for(const c of second.cases){
-    await check(secondPages[c.page-1],trim+" vol 2");
-    await check(secondPages[c.page+6],trim+" vol 2");
+    await check(secondPages[c.page-1],trim+" "+binding+" vol 2");
+    await check(secondPages[c.page+6],trim+" "+binding+" vol 2");
   }
   if(trim==="7x10")for(const html of kdpUploadSheet(plan).pages) await check(html,"upload");
   report.textContent="Tested "+count+"\n"+JSON.stringify(failures,null,2);

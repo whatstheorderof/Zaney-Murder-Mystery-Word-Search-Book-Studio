@@ -106,3 +106,29 @@ assert.equal(legacy.config.portraits,"hide");
 assert.deepEqual(legacy.puzzles,p.puzzles);
 assert.deepEqual(bookPlanFromManifest(manifestFor(legacy)),legacy);
 console.log("Portrait, panorama, character, proof and legacy manifest checks passed.");
+
+import {kdpFilenames,kdpBookDetails} from "../src/kdp-upload.js";
+const editions=new Set();
+for(const trim of Object.keys(TRIM_SIZES)) {
+  for(const [bleed,binding] of [["none","safe"],["full","safe"],["full","edge"]]){
+    const plan=createBookPlan({trim,bleed,binding});
+    const {pages,config}=plan;
+    const extra=bleed==="full"?.125:0;
+    assert.deepEqual(pageTrimInsets(pages,1),{left:0,right:extra,top:extra,bottom:extra});
+    assert.deepEqual(pageTrimInsets(pages,2),{left:extra,right:0,top:extra,bottom:extra});
+    assert.equal(pages.panorama.inside,extra?(binding==="safe"?pages.margins.minimumGutter:0):pages.margins.inside);
+    assert.equal(pages.panorama.outside,extra||pages.margins.outside);
+    assert.ok(pages.margins.inside>=pages.margins.minimumGutter);
+    assert.ok(pages.margins.outside>=pages.margins.minimumOutside);
+    assert.ok(pages.margins.top>=pages.margins.minimumOutside);
+    assert.ok(pages.margins.bottom>=pages.margins.minimumOutside);
+    assert.equal(kdpBookDetails(plan).bleed,extra?"Bleed (PDF only)":"No bleed");
+    assert.deepEqual(manifestFor(plan).fingerprints,manifestFor(p).fingerprints);
+    if(trim==="7x10"){
+      editions.add(kdpFilenames(config).package);
+      assert.deepEqual(bookPlanFromManifest(manifestFor(plan)),plan);
+    }
+  }
+}
+assert.equal(editions.size,3);
+console.log("Bleed, mirrored trim, binding protection, filenames and unchanged grids passed.");

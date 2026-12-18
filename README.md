@@ -6,11 +6,27 @@ Open **Open Zaney Studio.command** on macOS, or run `npm start` from the studio 
 
 1. Change the title, author and volume under **Book settings**. Open **Publishing details** for the series, imprint, year and custom subtitle. Text changes apply when you leave a field. The proof starts at the first case. Select **Front matter** to see the title and instructions.
 2. Select a setting, 2–12 cases and a difficulty. For ascending books, tick the desired levels. Each case has six searches. The three grid sizes are 10, 12 and 14 letters per side, with 9, 12 and 15 words respectively.
-3. Choose trim, ink and bleed. The 16 presets, mirrored margins, blank bleed allowance and colour restrictions follow the Zaney Suguru + Sakuro studio. Standard colour requires at least seven cases here. Narrow or short trims use two solved grids per page. Other trims use three. An extra notes page keeps the final count even when needed.
+3. Choose trim, ink and bleed. The 16 presets, mirrored margins and colour restrictions follow the Zaney Suguru + Sakuro studio. Standard colour requires at least seven cases here. Narrow or short trims use two solved grids per page. Other trims use three. An extra notes page keeps the final count even when needed.
 4. Click a case in **Book outline**. The pencil edits the title and opening story. **Characters** and **Panoramas** open the illustrated galleries. You can also click a portrait or a scene in the proof. Numbers 1–6 open each search. **New grid** replaces just that puzzle while preserving its evidence. Use **Verdict** and **Answers** to check a case. Arrow keys turn pages. Use + and − to zoom, the percentage to fit, and **Guides** to view safe areas. Guides stay out of the PDFs.
 5. **Save book** stores a copy in the current browser. Saving an opened book updates it. Use **Create next volume** for a new one. It resets case overrides and grid changes. Save before switching books. Export a JSON production manifest to back up the recipe or move it to another browser. Use **Library → Import manifest** to restore it. The library belongs to the current browser and origin.
 6. **Export KDP → KDP package** produces a ZIP with two PDFs. Use the interior as the manuscript. The separate UK/US upload sheet contains metadata, suggested keywords, sizing and a checklist. The menu also offers individual files, the manifest and browser printing. For printing, use actual size with backgrounds on and headers and footers off. Prefer the direct download for exact page boxes and embedded artwork.
 7. Proof the whole book and check KDP Print Previewer. Review the original AI-generated illustrations and case text, complete KDP’s content disclosures, and prepare a separate wraparound cover. Nothing is uploaded automatically.
+
+## Panorama width and KDP bleed
+
+Set **Print settings → KDP bleed** before exporting. All manuscript pages use the same paper size. Only case panoramas extend beyond the text area. Portraits adapt to the available space, with four across on square trims and a separate cast column below the landscape panorama.
+
+| Studio option | Panorama | Select in KDP |
+| --- | --- | --- |
+| No bleed (default) | Fills the width between the safe margins. Choose this for the most protection against cutting variation. | No bleed |
+| Full bleed + Protect binding | Keeps the page-count-based gutter at the spine and extends to the outer cut. This is the default binding option. | Bleed (PDF only) |
+| Full bleed + Print to spine | Runs from the spine to the outside edge. Binding can obscure some of the inner edge. | Bleed (PDF only) |
+
+**Guides** shows trim and text boundaries. **Trimmed** simulates the nominal cut on bleed pages. Neither overlay prints. Actual cuts and binding may vary. For a 7 × 10 in trim the bleed PDF is 7.125 × 10.25 in, with 0.125 in added at the top, bottom and outside, alternating sides. The drawing ends at the outer trim. Only a reflected extension fills the extra strip. Bleed packages have distinct file names and a matching upload sheet.
+
+Use the direct PDF export. It sets the trim and bleed boxes and checks artwork placement, text bounds and portrait spacing. Greyscale illustrations are resampled to at least 300 pixels per printed inch when enlarged. This preserves the source composition without adding new drawing detail. Review fine lines and outer edges in KDP Print Previewer and order a proof before publication. See [KDP trim, bleed and margins](https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6) and [paperback submission guidelines](https://kdp.amazon.com/en_US/help/topic/G201857950).
+
+Earlier saved books and manifests keep their stories, artwork selections and puzzle seeds. Re-exporting uses the new case layout. Earlier full-bleed books default to the protected gutter.
 
 ## Casting and illustration
 

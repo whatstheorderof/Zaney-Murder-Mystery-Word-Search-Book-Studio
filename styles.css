@@ -197,3 +197,22 @@ dialog [role=alert]{font-weight:600;color:#9d3823}
  .browse>*{min-width:0;padding-left:6px;font-size:12px}
  dialog footer button{font-size:13px}
 }
+
+.bleed-options{margin:0;padding:0;border:0;min-width:0}
+.bleed-options legend{font-size:13px;font-weight:600;padding:0}
+.bleed-options>div{display:flex;border:1px solid #d1d7d2;background:white;border-radius:4px;margin:6px 0 9px}
+.bleed-options label{flex:1;text-align:center;cursor:pointer;padding:9px 0;position:relative}
+.bleed-options label:has(:checked){background:var(--tone);color:var(--teal);outline:1px solid var(--teal);border-radius:3px}
+.bleed-options input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0}
+.bleed-options label:has(:focus-visible){outline:2px solid var(--dark);outline-offset:2px}
+#config .bleed-options p+p{margin-top:8px;color:var(--ink)}
+.proof-options{display:flex;align-items:center;gap:5px}
+.print-summary{border-left:2px solid var(--teal);padding:7px 10px;background:var(--tone);color:var(--ink)}
+#proof{position:relative}
+#guideNote{position:absolute;z-index:2;top:100%;margin-top:-57px;left:50%;transform:translate(-50%,-100%);text-align:center;white-space:pre;font-size:12px;background:#fffdf8e8;padding:5px 10px;pointer-events:none}
+#paper[data-trim="true"] .book-page{clip-path:inset(var(--trim-inset))}
+@media(max-width:1120px){.proof-options button span{display:none}.tools{padding-inline:9px}.tools .zoom{gap:0}}
+@media(max-width:900px){#guideNote{margin-top:-50px}}
+@media(max-width:470px){.tools{gap:2px;padding-inline:5px}.tools button{padding:6px}.tools .zoom{position:static;transform:none}.tools #zoom{min-width:40px}.proof-options{gap:0}}
+
+.bleed-options label + p{margin-top:9px!important}

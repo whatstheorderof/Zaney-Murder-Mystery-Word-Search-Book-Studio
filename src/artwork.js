@@ -1,4 +1,4 @@
-import {names} from "./cases.js?v=202";
+import {names} from "./cases.js?v=211";
 
 // Rectangles in original pixels, shared by the screen proof and the PDF writer.
 const crop=(file,size,x,y,width,height)=>({

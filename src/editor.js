@@ -1,6 +1,6 @@
-import {characters,profiles,panoramas,cropMarkup} from "./artwork.js?v=202";
-import {escapeHtml as h,pad} from "./book-interior.js?v=202";
-import {settings} from "./cases.js?v=202";
+import {characters,profiles,panoramas,cropMarkup} from "./artwork.js?v=211";
+import {escapeHtml as h,pad} from "./book-interior.js?v=211";
+import {settings} from "./cases.js?v=211";
 
 const portrait=id=>cropMarkup("portrait",id);
 const footer=(label,reset)=>`<footer><button type="button" class="secondary" id="restore">${reset}</button>

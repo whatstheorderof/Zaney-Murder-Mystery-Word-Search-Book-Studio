@@ -1,4 +1,4 @@
-import { BRAND_STYLES, DIFFICULTIES } from "./puzzle-engine.js?v=202";
+import { BRAND_STYLES, DIFFICULTIES } from "./puzzle-engine.js?v=211";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -21,14 +21,14 @@ export function pageTrimInsets(pages, pageNumber) {
 }
 
 export function sheet(plan, pageNumber, content, showNumber = true) {
-  const { paper, trim, margins, bleed } = plan.pages;
+  const { paper, trim, margins, bleed, panorama } = plan.pages;
   const { ink, accent } = BRAND_STYLES[plan.config.brand];
   const parity = pageNumber % 2 ? "odd" : "even";
   const trimInsets = pageTrimInsets(plan.pages, pageNumber);
   const folio = showNumber ? `<span class="page-folio">${pageNumber}</span>` : "";
-  const sizing = `--paper-width:${paper.width}in;--paper-height:${paper.height}in;--inside:${margins.inside}in;--outside:${margins.outside}in;--page-top:${margins.top}in;--page-bottom:${margins.bottom}in;--folio-bottom:${0.37 + bleed.bottom}in;--trim-inset:${trimInsets.top}in ${trimInsets.right}in ${trimInsets.bottom}in ${trimInsets.left}in`;
+  const sizing = `--art-inside:${panorama.inside}in;--art-outside:${panorama.outside}in;--paper-width:${paper.width}in;--paper-height:${paper.height}in;--inside:${margins.inside}in;--outside:${margins.outside}in;--page-top:${margins.top}in;--page-bottom:${margins.bottom}in;--folio-bottom:${0.37 + bleed.bottom}in;--trim-inset:${trimInsets.top}in ${trimInsets.right}in ${trimInsets.bottom}in ${trimInsets.left}in`;
   const styling = `--brand-ink:${ink};--brand-accent:${accent};--heading-font:${plan.typography.heading};--body-font:${plan.typography.body}`;
-  return `<article class="book-page ${parity} layout-${trim.layout}" data-page="${pageNumber}" style="${sizing};${styling}">
+  return `<article class="book-page ${parity} layout-${trim.layout}" data-bleed="${bleed.contentPolicy}" data-page="${pageNumber}" style="${sizing};${styling}">
     <div class="page-content">${content}</div>${folio}
     <div class="page-guides" aria-hidden="true"><div class="trim-guide"></div><div class="safe-guide"></div></div>
   </article>`;
@@ -63,17 +63,18 @@ function copyrightPage(plan, number) {
 
 const h=escapeHtml;
 export const pad=n=>String(n).padStart(2,"0");
-import {cropMarkup} from "./artwork.js?v=202";
+import {cropMarkup} from "./artwork.js?v=211";
 const header=(l,r)=>`<div class="run"><b>${l}</b><span>${r}</span></div>`;
 const heading=t=>`<div class="ornament"><i></i><b>${t}</b><i></i></div>`;
 const nextPage=(plan,i)=>9+8*plan.cases.length+i*(6/plan.pages.solutionsPerPage);
 function brief(c,classic){
   return `<div class="brief">
-    <div class="first">${heading(classic?"C A S E   "+pad(c.number):"CASE "+pad(c.number)+"   /   "+h(c.site.toUpperCase()))}<h2>${h(c.title)}</h2>${cropMarkup("scene",c.scene)}
-    <p class="prose">${h(c.story)}</p></div>
-    <div class="second">${heading("THE SUSPECTS")}
+    <div class="case-head">${heading(classic?"C A S E   "+pad(c.number):"CASE "+pad(c.number)+"   /   "+h(c.site.toUpperCase()))}<h2>${h(c.title)}</h2></div>
+    <div class="panorama">${cropMarkup("scene",c.scene)}</div>
+    <p class="prose">${h(c.story)}</p>
+    ${heading("THE SUSPECTS")}
     <div class="cast ${c.showFaces?"illustrated":""}">${c.groups[0].map((s,j)=>`<div>${c.showFaces?cropMarkup("portrait",c.faces[j]):""}<div><b>${h(s.name)}</b><span>${h(s.role)}</span></div></div>`).join("")}</div>
-    ${classic?`<div class="mission"><b>Your assignment</b><p>Search six grids for evidence. Use the record on page ${c.page+7} to identify the killer, the scene and the weapon.</p></div>`:`<p class="charge">Six searches follow. Record the killer, the room and the weapon on page ${c.page+7}.</p>`}</div>
+    ${classic?`<div class="mission"><b>Your assignment</b><p>Search six grids for evidence. Use the record on page ${c.page+7} to identify the killer, the scene and the weapon.</p></div>`:`<p class="charge">Record the killer, room and weapon on page ${c.page+7}.</p>`}
   </div>`;
 }
 function grid(p,solved=false){

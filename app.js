@@ -1,10 +1,10 @@
-import {chooseCast,chooseScene} from "./src/editor.js?v=202";
-import {sceneStyles} from "./src/artwork.js?v=202";
-import {createBookPlan,manifestFor,bookPlanFromManifest,TRIM_SIZES,DIFFICULTIES,STYLE_PACKS,BRAND_STYLES,slugify} from "./src/puzzle-engine.js?v=202";
-import {settings} from "./src/cases.js?v=202";
-import {bookPages,escapeHtml as h,printPageStyle,pad} from "./src/book-interior.js?v=202";
-import {kdpFilenames} from "./src/kdp-upload.js?v=202";
-import {icon} from "./src/icons.js?v=202";
+import {chooseCast,chooseScene} from "./src/editor.js?v=211";
+import {sceneStyles} from "./src/artwork.js?v=211";
+import {createBookPlan,manifestFor,bookPlanFromManifest,TRIM_SIZES,DIFFICULTIES,STYLE_PACKS,BRAND_STYLES,slugify} from "./src/puzzle-engine.js?v=211";
+import {settings} from "./src/cases.js?v=211";
+import {bookPages,escapeHtml as h,printPageStyle,pad} from "./src/book-interior.js?v=211";
+import {kdpFilenames} from "./src/kdp-upload.js?v=211";
+import {icon} from "./src/icons.js?v=211";
 
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const form=$("#config"), modal=$("#modal"), stage=$("#book-preview"), paper=$("#paper");
@@ -21,7 +21,7 @@ function notice(msg){
   clearTimeout(timer);$("#toast").textContent=msg;$("#toast").hidden=false;
   timer=setTimeout(()=>$("#toast").hidden=true,4500);
 }
-let plan,html,page=7,zoom=0,scale=1,spread=false,guides=false,files={},activeId=null,busy=false;
+let plan,html,page=7,zoom=0,scale=1,spread=false,trimView=false,guides=false,files={},activeId=null,busy=false;
 let library=read("library",[]);
 function apply(next,p=focusedPage,reform=true){
   plan=next;html=bookPages(plan);files={};
@@ -53,8 +53,14 @@ function controls(){
     <p>Choose individual pictures in the case outline.</p>
     </section><section><h2>Print settings</h2>
     ${pick("Trim size","trim",TRIM_SIZES,c.ink==="color"?["8.27x11.69"]:[])}
-    <div class="half">${pick("Ink","ink",{bw:"Black & white",color:"Colour"},c.trim==="8.27x11.69"?["color"]:[])}${pick("Bleed","bleed",{none:"No bleed",full:"Full bleed"})}</div>
-    <p>PDF size  ${plan.pages.paper.width} × ${plan.pages.paper.height} in${c.bleed==="full"?" · blank bleed allowance":""}</p>
+    ${pick("Ink","ink",{bw:"Black & white",color:"Colour"},c.trim==="8.27x11.69"?["color"]:[])}
+    <fieldset class="bleed-options"><legend>KDP bleed</legend>
+      <div>${[["none","No bleed"],["full","Full bleed"]].map(([id,label])=>`<label><input type="radio" name="bleed" value="${id}" ${id===c.bleed?"checked":""}>${label}</label>`).join("")}</div>
+      ${c.bleed==="full"?pick("Panorama at spine","binding",{safe:"Protect binding ("+plan.pages.margins.minimumGutter+" in)",edge:"Print to spine"}):""}
+      <p>${c.bleed==="full"?"The scene reaches the outer cut. An extra 0.125 in extends past it. Select Bleed in KDP.":"Panoramas fill the width between the margins. Select No bleed in KDP."}</p>
+      ${c.bleed==="full"&&c.binding==="edge"?"<p>Binding can hide part of the inner edge.</p>":""}
+      <p><b>PDF</b> &nbsp;${plan.pages.paper.width} × ${plan.pages.paper.height} in</p>
+    </fieldset>
     ${accordion("appearance","Typography & style",pick("Typography","stylePack",STYLE_PACKS)+`<div class="sample-font" style="font-family:${plan.typography.heading}">The case files</div>`+pick("Accent palette","brand",BRAND_STYLES)+(c.ink==="bw"?"<p>Accents print in grey with black ink.</p>":""))}
     </section><button type="button" class="secondary" data-act="duplicate">${icon("copy")}Create next volume</button>`;
   for(const id of open)$("#"+id).open=true;
@@ -72,7 +78,7 @@ form.onchange=e=>{
     config.edits={};
   }
   if(key==="ink"&&field.value==="color"&&c.caseCount<7)notice("Adjusted to seven cases for the colour page minimum.");
-  const target=["portraits","sceneStyle","company"].includes(key)?(plan.cases.find(c=>focusedPage>=c.page&&focusedPage<c.page+8)?.page??7):["title","series","subtitle","subtitleMode","author","imprint"].includes(key)?1:key==="year"?2:key==="setting"||key==="volume"?7:key==="difficulty"||key==="level"?8:page;
+  const target=["portraits","sceneStyle","company","binding","bleed"].includes(key)?(plan.cases.find(c=>focusedPage>=c.page&&focusedPage<c.page+8)?.page??7):["title","series","subtitle","subtitleMode","author","imprint"].includes(key)?1:key==="year"?2:key==="setting"||key==="volume"?7:key==="difficulty"||key==="level"?8:page;
   try{
     const next=createBookPlan(config);
     if(key!=="level")field.value=next.config[key];
@@ -115,6 +121,13 @@ function go(p){
   page=Math.max(1,Math.min(html.length,Math.round(Number(p)||1)));
   focusedPage=page;
   if(spread&&page>1&&page%2)page--;
+  const hasBleed=plan.config.bleed==="full";
+  if(!hasBleed)trimView=false;
+  $('[data-act="trimView"]').hidden=!hasBleed;
+  $('[data-act="trimView"]').setAttribute("aria-pressed",trimView);
+  paper.dataset.trim=trimView;
+  $("#guideNote").hidden=!guides;
+  $("#guideNote").textContent=hasBleed?"Gold · trim and bleed     /     Teal · text safe area":"Gold · trim     /     Teal · text safe area";
   paper.dataset.ink=plan.config.ink;paper.dataset.guides=guides;
   paper.innerHTML=html[page-1]+(spread&&page>1?html[page]||"":"");
   $("#page").value=page;$("#page").max=html.length;$("#total").textContent="of "+html.length;
@@ -194,6 +207,7 @@ function exportsView(){
   const fingerprints=new Set(manifestFor(plan).fingerprints);
   const overlap=library.find(x=>x.id!==activeId&&x.manifest.fingerprints.some(f=>fingerprints.has(f)));
   show("Export book",`${overlap?`<p class="warning">Some grids also appear in “${h(overlap.manifest.config.title)}”, volume ${overlap.manifest.config.volume}. For a new book, choose another volume.</p>`:""}<p>${h(plan.config.title)} · Volume ${plan.config.volume}<br>${html.length} pages · ${plan.pages.paper.width} × ${plan.pages.paper.height} in · ${plan.config.ink==="bw"?"Black & white":"Standard colour"}</p>
+    <p class="print-summary"><b>KDP · ${plan.config.bleed==="full"?"Bleed (PDF only)":"No bleed"}</b> &nbsp; ${plan.pages.trim.width} × ${plan.pages.trim.height} in trim<br>${plan.config.bleed==="full"?"Panorama edges extend 0.125 in beyond the outer trim.":"All artwork stays between the margins."} Preview guides are excluded.</p>
     ${choices.map(([key,ic,title,description])=>`<button class="choice" data-export="${key}">${icon(ic)}<span><b>${title}</b><small>${description}</small></span>${icon("right")}</button>`).join("")}
     <div id="status" role="status"></div>`);
 }
@@ -208,7 +222,7 @@ async function generate(kind){
   busy=true;$$("dialog button").forEach(b=>b.disabled=true);
   status.textContent="Preparing pages…";
   try{
-    const {exportBookPdf,exportKdpUploadPdf,checkFit}=await import("./src/export-pdf.js?v=202");
+    const {exportBookPdf,exportKdpUploadPdf,checkFit}=await import("./src/export-pdf.js?v=211");
     if(kind==="print"){
       const print=$("#print");print.className="book-pages";print.dataset.ink=plan.config.ink;
       print.innerHTML=html.join("");print.hidden=false;print.classList.add("pdf-layout");
@@ -220,7 +234,7 @@ async function generate(kind){
     if(kind!=="sheet"&&!files.interior)files.interior=await exportBookPdf(plan,(n,total)=>status.textContent=`Preparing page ${n} of ${total}…`);
     if(kind!=="interior"&&!files.sheet)files.sheet=await exportKdpUploadPdf(plan);
     if(kind==="package"&&!files.package){
-      const {zipFiles}=await import("./src/zip-files.js?v=202");
+      const {zipFiles}=await import("./src/zip-files.js?v=211");
       files.package=await zipFiles(["interior","sheet"].map(key=>({name:names[key],blob:files[key]})));
     }
     download(files[kind],names[kind]);status.textContent=`Ready · ${names[kind]}`;
@@ -260,7 +274,8 @@ const actions={
   next:()=>turn(1),back:()=>turn(-1),fit:()=>{zoom=0;fit()},
   plus:()=>{zoom=Math.min(2.5,scale+.1);fit()},minus:()=>{zoom=Math.max(.2,scale-.1);fit()},
   single:()=>{spread=false;zoom=0;go(focusedPage)},spread:()=>{spread=true;zoom=0;go(focusedPage)},
-  guides:()=>{guides=!guides;go(focusedPage)},
+  trimView:()=>{trimView=!trimView;guides=false;go(focusedPage)},
+  guides:()=>{guides=!guides;trimView=false;go(focusedPage)},
   fewer:()=>apply(createBookPlan({...plan.config,caseCount:plan.cases.length-1})),
   more:()=>apply(createBookPlan({...plan.config,caseCount:plan.cases.length+1}))
 };

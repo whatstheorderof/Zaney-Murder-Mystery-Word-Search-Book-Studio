@@ -105,21 +105,11 @@
 .page-content .book-subtitle,.page-content .book-imprint{margin:2cqh auto}
 .title-page h1{font-size:clamp(21pt,7cqw,39pt)}
 .title-page .book-kicker{margin-bottom:4cqh}
-.engraving{background-repeat:no-repeat;width:min(100%,4.18in);margin:auto}
+.engraving{background-repeat:no-repeat;width:100%;margin:auto}
 .ornament,.run,.blanks,.answers,.answers b,.toc-row{display:flex;align-items:center;gap:1em;font:700 var(--small)/1.25 var(--puzzle-font)}
 .ornament{color:var(--brand-accent);justify-content:center}
 .ornament i,.answers i,.toc-row i{border-top:1px solid currentColor;flex:1}
 .ornament b{white-space:pre}
-.brief{height:100%;display:grid;align-content:space-evenly;gap:2cqh;text-align:center}
-.page-content .brief .first h2{font-size:clamp(19pt,6.4cqw,32pt);margin:2.4cqh 0 3cqh;text-wrap:balance}
-.prose{font:400 1.07em/1.47 "Source Serif 4",serif;text-align:left}
-.first .prose{margin:3cqh auto 0}
-.cast{display:grid;grid-template-columns:1fr 1fr;gap:1.8cqh 2cqw;margin:2.3cqh 0 3cqh}
-.cast b,.cast span{display:block}
-.cast b,.mission b,.explain>b{font:700 1.12em/1.25 var(--heading-font)}
-.cast span{font-size:.92em;color:#494949}
-.mission{background:#f2f2f2;padding:2cqh 3cqw;font-size:.95em;text-align:left;border-left:2pt solid var(--brand-accent)}
-.mission p{margin-top:.3em;line-height:1.35}
 .run{justify-content:space-between;border-bottom:1.2pt solid var(--brand-accent);padding-bottom:1cqh;color:var(--brand-accent)}
 .search,.solution,.verdict,.notebook{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:1.8cqh;line-height:1.28}
 .search>div>h2,.solution h2{margin:1cqh 0!important}
@@ -160,16 +150,11 @@
 .ruled{display:grid}
 .ruled i{border-bottom:1px solid #999}
 .divider{text-align:center;padding-top:36cqh}
-.layout-compact .brief{gap:1.5cqh}
-.layout-compact .first .prose{line-height:1.36;font-size:1em}
 .layout-compact .words{font-size:9pt}
 .layout-compact .record>div{padding:.32cqh .5cqw}
 .layout-compact .reading{padding:0}
 .layout-compact .reading h3{margin-top:1.4cqh}
 .layout-compact .toc-row{font-size:9.8pt}
-:is(.layout-landscape,.layout-square) .brief{grid-template-columns:1.2fr 1fr;align-items:center;gap:4cqw}
-:is(.layout-landscape,.layout-square) .brief .first h2{font-size:21pt}
-:is(.layout-landscape,.layout-square) .cast{grid-template-columns:1fr}
 :is(.layout-landscape,.layout-square) .search{grid-template: auto 1fr auto/1fr 1fr;gap:2cqh 3cqw}
 :is(.layout-landscape,.layout-square) .search .gridbox{grid-row:1/4;grid-column:2}
 :is(.layout-landscape,.layout-square) .words{grid-template-columns:repeat(2,1fr);font-size:9.5pt;row-gap:.65cqh}
@@ -195,15 +180,62 @@
 
 .sample .gridbox{height:100%}
 
-
-.portrait{background-repeat:no-repeat;width:min(.87in,13cqw,10cqh);flex-shrink:0}
-.illustrated>div{display:flex;align-items:center;text-align:left;gap:1.7cqw;min-width:0}
-.illustrated>div>div:last-child{min-width:0;overflow-wrap:anywhere}
-.illustrated b{font-size:1.04em}
-.charge{font:400 .96em/1.4 "Source Serif 4",serif;text-align:left;border-top:1px solid #888;padding-top:1.6cqh}
-.layout-compact .illustrated b{font-size:1em}
-.layout-compact .brief .first h2{margin:1.5cqh 0 2cqh}
-.layout-compact .first .prose{margin-top:2cqh}
-:is(.layout-landscape,.layout-square) .illustrated .portrait{width:min(.73in,10cqh)}
-.layout-landscape .cast.illustrated{gap:1cqh}
-.layout-landscape .charge{font-size:.85em}
+/* Case openers. Artwork gets the space left by the actual title and story. */
+.brief{
+  height:100%;display:grid;text-align:center;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto auto auto minmax(0,1fr) auto;row-gap:2.25cqh;
+}
+.page-content .brief .case-head h2{font-size:clamp(19pt,6.4cqw,32pt);margin:1.8cqh 0 0;text-wrap:balance}
+.panorama{overflow:clip}
+.panorama .engraving{position:relative}
+[data-bleed="extended"] .panorama{
+  margin-left:calc(var(--art-inside) - var(--inside));margin-right:calc(-1 * var(--outside));
+  padding-right:var(--art-outside)
+}
+.even[data-bleed="extended"] .panorama{
+  margin-left:calc(-1 * var(--outside));margin-right:calc(var(--art-inside) - var(--inside));
+  padding-left:var(--art-outside);padding-right:0
+}
+/* Keep the full scene between the binding inset and the cut.
+   Only the outside bleed strip uses a reflected edge. */
+[data-bleed="extended"] .panorama .engraving::after{
+  content:"";position:absolute;inset:0;background:inherit;transform:translateX(100%) scaleX(-1)
+}
+.even[data-bleed="extended"] .panorama .engraving::after{transform:translateX(-100%) scaleX(-1)}
+.prose{font:400 1.09em/1.42 "Source Serif 4",serif;text-align:left;text-wrap:pretty}
+.cast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.7cqh 2.5cqw}
+.cast>div{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.cast b,.cast span{display:block}
+.cast b,.mission b,.explain>b{font:700 1.12em/1.2 var(--heading-font)}
+.cast span{font-size:.95em;color:#444}
+.portrait{background-repeat:no-repeat;flex-shrink:0}
+.illustrated>div{container-type:size;text-align:left;justify-content:flex-start;gap:1.5cqw}
+.illustrated>div>div:last-child{min-width:0}
+.illustrated .portrait{width:min(49cqw,100cqh)}
+.charge{font:400 1em/1.35 "Source Serif 4",serif;text-align:center;border-top:1px solid #888;padding-top:1.6cqh}
+.mission{background:#f2f2f2;padding:1.4cqh 3cqw;font-size:.95em;text-align:left;border-left:2pt solid var(--brand-accent)}
+.mission p{margin-top:.3em;line-height:1.35}
+.layout-compact .brief{row-gap:1.9cqh}
+.layout-compact .prose{font-size:1.03em;line-height:1.36}
+.layout-compact .illustrated b{font-size:1.04em}
+.layout-medium .brief,.layout-square .brief{row-gap:1.8cqh}
+.layout-square .cast{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+.layout-square .illustrated>div{flex-direction:column;text-align:center;justify-content:center;gap:.6cqh}
+.layout-square .illustrated>div>div:last-child{flex:none}
+.layout-square .illustrated .portrait{width:auto;height:min(95cqw,calc(100cqh - 3.4em));min-height:0;flex-shrink:1}
+.layout-square .cast b{font-size:1em}
+.layout-square .prose{font-size:1em;line-height:1.35}
+.layout-square .case-head h2{font-size:24pt!important}
+.layout-landscape .brief{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:1.6cqh 2.5cqw
+}
+.layout-landscape .case-head,.layout-landscape .panorama{grid-column:1/-1}
+.layout-landscape .case-head h2{font-size:19pt!important;margin-top:.8cqh!important}
+.layout-landscape .prose{grid-area:3/1/5/2;font-size:9.8pt;line-height:1.28;align-self:center}
+.layout-landscape .brief>.ornament{grid-area:3/2/4/3}
+.layout-landscape .cast{grid-area:4/2/6/3;font-size:9.5pt;gap:1cqh 1cqw}
+.layout-landscape .illustrated>div{gap:.65cqw}
+.layout-landscape .charge,.layout-landscape .mission{grid-area:5/1/6/2;font-size:9pt;line-height:1.2;padding:.8cqh 0 0;text-align:left}
+.layout-landscape .mission{padding:4px 7px}
+.layout-landscape .mission b{display:none}

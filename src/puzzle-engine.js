@@ -117,7 +117,7 @@ export function pagePlanFor(input = {}) {
   const paddingPages = pageCount - rawPageCount;
   const minimumGutter = gutterMinimum(pageCount);
   const bleed = hasBleed
-    ? { top: 0.125, bottom: 0.125, outside: 0.125, contentPolicy: "blank" }
+    ? { top: 0.125, bottom: 0.125, outside: 0.125, contentPolicy: "extended" }
     : { top: 0, bottom: 0, outside: 0, contentPolicy: "none" };
   const safeFromTrim = {
     inside: Math.max(minimumGutter + 0.15, 0.7),
@@ -150,22 +150,27 @@ export function pagePlanFor(input = {}) {
       minimumGutter,
       minimumOutside: hasBleed ? 0.375 : 0.25
     },
+    // The original ends at the cut. Only the extra outside strip is expendable.
+    // The optional binding inset is white paper, never a second copy of the art.
+    panorama: hasBleed
+      ? { inside: config.binding==="edge"?0:minimumGutter, outside: bleed.outside }
+      : { inside: safeFromTrim.inside, outside: safeFromTrim.outside },
     safeFromTrim
   };
 }
 
 
-import { generatePuzzle, validatePuzzle, normalizeWords } from "./search-engine.js?v=202";
-import { settings, extras, names, evidence, general, traits, weapons, accounts } from "./cases.js?v=202";
+import { generatePuzzle, validatePuzzle, normalizeWords } from "./search-engine.js?v=211";
+import { settings, extras, names, evidence, general, traits, weapons, accounts } from "./cases.js?v=211";
 
-import {characters,profiles,panoramas,defaultScene,sceneStyles} from "./artwork.js?v=202";
-import {openings} from "./openings.js?v=202";
+import {characters,profiles,panoramas,defaultScene,sceneStyles} from "./artwork.js?v=211";
+import {openings} from "./openings.js?v=211";
 
 export const DEFAULT_BOOK_CONFIG = {
   title:"The Blackthorn Files", author:"Zaney", series:"Zaney Murder Mysteries", imprint:"Zaney Press",
   subtitle:"", subtitleMode:"auto", volume:1, year:new Date().getFullYear(), caseCount:12,
   setting:"mixed", difficulty:"ascending", ascendingLevels:["easy","medium","hard"],
-  brand:"teal", stylePack:"editorial", trim:"7x10", bleed:"none", ink:"bw", sceneStyle:"varied", portraits:"show", company:"auto", edition:2, edits:{}
+  brand:"teal", stylePack:"editorial", trim:"7x10", bleed:"none", binding:"safe", ink:"bw", sceneStyle:"varied", portraits:"show", company:"auto", edition:2, edits:{}
 };
 const clean=(t,n)=>String(t??"").trim().replace(/\s+/g," ").slice(0,n);
 export function normalizeBookConfig(input={}) {
@@ -175,6 +180,7 @@ export function normalizeBookConfig(input={}) {
     if(typeof c[key]==="string" && Object.hasOwn(values,c[key])) out[key]=c[key];
   out.ink=c.ink==="color"?"color":"bw";
   out.bleed=c.bleed==="full"?"full":"none";
+  out.binding=c.binding==="edge"?"edge":"safe";
   out.year=Math.round(clamp(c.year,1900,2200));
   out.volume=Math.round(clamp(c.volume,1,999));
   out.caseCount=Math.round(clamp(c.caseCount,out.ink==="color"?7:2,12));

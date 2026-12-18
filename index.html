@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zaney Murder Mystery Word Search Book Studio</title>
 <link rel="icon" href="assets/mark.svg">
-<link rel="stylesheet" href="fonts/book-fonts.css?v=202">
-<link rel="stylesheet" href="styles.css?v=202">
-<link rel="stylesheet" href="book.css?v=202">
+<link rel="stylesheet" href="fonts/book-fonts.css?v=211">
+<link rel="stylesheet" href="styles.css?v=212">
+<link rel="stylesheet" href="book.css?v=211">
 <style id="size"></style>
 </head>
 <body>
@@ -22,8 +22,8 @@
 <div class="tools">
 <div class="modetabs"><button data-act="single" title="Single page"><i data-icon="file"></i></button><button data-act="spread" title="Two-page spread"><i data-icon="open"></i></button></div>
 <div class="zoom"><button data-act="minus" title="Zoom out"><i data-icon="minus"></i></button><button data-act="fit" title="Fit page" id="zoom"></button><button data-act="plus" title="Zoom in"><i data-icon="plus"></i></button></div>
-<button data-act="guides" title="Show trim and safe area"><i data-icon="crop"></i><span>Guides</span></button></div>
-<div id="book-preview"><div id="surface"><div id="paper" class="book-pages"></div></div></div>
+<div class="proof-options"><button data-act="trimView" title="Preview finished trim" hidden>Trimmed</button><button data-act="guides" title="Show trim and safe area"><i data-icon="crop"></i><span>Guides</span></button></div></div>
+<div id="guideNote" hidden></div><div id="book-preview"><div id="surface"><div id="paper" class="book-pages"></div></div></div>
 <div class="pager"><button id="regenerate" data-act="regenerate" title="Regenerate this grid" hidden>New grid</button><button data-act="back" title="Previous page"><i data-icon="left"></i></button><label>Page <input id="page" type="number" min="1"></label><span id="total"></span><button data-act="next" title="Next page"><i data-icon="right"></i></button></div>
 </section>
 <aside id="outline"><div class="section-title"><i data-icon="list"></i>Book outline</div><div id="contents"></div><div id="summary"></div></aside>
@@ -32,5 +32,5 @@
 <dialog id="modal" aria-labelledby="dialog-heading"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="print" hidden></div>
-<script type="module" src="app.js?v=202"></script>
+<script type="module" src="app.js?v=212"></script>
 </body></html>

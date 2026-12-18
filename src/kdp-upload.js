@@ -1,5 +1,5 @@
-import { pagePlanFor, slugify, typographyFor } from "./puzzle-engine.js?v=202";
-import { escapeHtml, sheet } from "./book-interior.js?v=202";
+import { pagePlanFor, slugify, typographyFor } from "./puzzle-engine.js?v=211";
+import { escapeHtml, sheet } from "./book-interior.js?v=211";
 
 const TITLE_LIMIT = 200;
 const guideTitle = "KDP paperback upload sheet";
@@ -25,7 +25,7 @@ function sourceLinks(keys) {
 }
 
 export function kdpFilenames(config) {
-  const base = `${slugify(config.title)}-volume-${config.volume}`;
+  const base = `${slugify(config.title)}-volume-${config.volume}${config.bleed==="full"?(config.binding==="edge"?"-bleed-to-spine":"-bleed"):""}`;
   return { interior: `${base}-interior.pdf`, sheet: `${base}-kdp-uk-us.pdf`, package: `${base}-kdp-package.zip` };
 }
 
@@ -96,6 +96,7 @@ export function kdpUploadSheet(plan) {
       ["Manuscript", filenames.interior], ["Finished trim", details.trim], ["Bleed setting", details.bleed],
       ["PDF page size", details.sheetSize], ["Interior page count", String(pages.pageCount)], ["Ink and paper", details.ink]
     ])}
+      <p class="kdp-note"><b>Print check.</b> ${config.bleed==="full"?"Select Bleed in KDP. The PDF includes 0.125 in extra on the top, bottom and outside. Only extended scenery goes past the cut. "+(config.binding==="edge"?"Check the art at the spine.":"The panorama leaves a binding margin."):"Select No bleed in KDP. The PDF matches the finished trim."} Upload the PDF at its original size.</p>
       <p class="kdp-note"><b>Cover.</b> Upload a separate paperback cover or use Cover Creator. Base the cover on the finished trim, final page count and paper above. Choose matte or glossy in KDP.</p>
       <p class="kdp-note"><b>ISBN.</b> Puzzle books with varied content are generally regular paperbacks. Choose a free KDP ISBN if eligible, or use your own with its registered imprint. KDP's free ISBN shows “Independently published”.</p>
     </section>
