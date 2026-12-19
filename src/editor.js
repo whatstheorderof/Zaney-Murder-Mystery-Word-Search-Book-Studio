@@ -1,6 +1,6 @@
-import {composition,characters,profiles,panoramas,cropMarkup} from "./artwork.js?v=230";
-import {escapeHtml as h,pad} from "./book-interior.js?v=230";
-import {settings} from "./cases.js?v=230";
+import {composition,characters,profiles,panoramas,cropMarkup} from "./artwork.js?v=240";
+import {escapeHtml as h,pad} from "./book-interior.js?v=240";
+import {settings} from "./cases.js?v=240";
 
 const portrait=id=>cropMarkup("portrait",id,true);
 const footer=(label,reset)=>`<footer><button type="button" class="secondary" id="restore">${reset}</button>
@@ -14,26 +14,29 @@ export function chooseScene({modal,show,c,plan,save}){
   const used=new Map(plan.cases.filter(k=>k.number!==c.number).map(k=>[k.scene,k.number]));
   const current=selected??c.scene;
   show("Panoramas",`<p class="context">Case ${pad(c.number)} &nbsp; / &nbsp; ${h(c.title)}</p>
-    <div class="art-filter"><label><input type="checkbox" id="unused"> Unused only</label><span id="scene-count"></span></div>
+    <div class="art-filter scene-filter"><select aria-label="Filter panoramas by setting" id="scene-setting">
+      <option value="">All settings</option>${order.map(i=>`<option value="${i}">${h(themes[i].label)}</option>`).join("")}
+    </select><label><input type="checkbox" id="unused"> Unused only</label><span id="scene-count"></span></div>
     <div class="scene-list">${order.map(i=>`<section><h3>${themes[i].label}${i===c.setting?" · this case":""}</h3>
     <div>${panoramas.filter(p=>p.setting===i).map(({id,title})=>{
       const other=used.get(id);
       return `<button type="button" data-scene="${id}" aria-pressed="${current===id}">${cropMarkup("scene",id,true)}<span>${h(title)}</span><small>${composition(plan.pages,id).ppi} PPI${other?" · case "+pad(other):""}</small></button>`;
     }).join("")}</div></section>`).join("")}</div>
     ${footer("Use panorama","Use book setting")}`);
-  const list=modal.querySelector(".scene-list");
+  const list=modal.querySelector(".scene-list"), location=modal.querySelector("#scene-setting");
   function mark(){
     const filter=modal.querySelector("#unused").checked;
     for(const button of list.querySelectorAll("button")){
       const id=Number(button.dataset.scene);
       button.setAttribute("aria-pressed",id===(selected??c.scene));
-      button.hidden=filter&&used.has(id);
+      button.hidden=(filter&&used.has(id))||(location.value!==""&&Number(location.value)!==panoramas[id].setting);
     }
     for(const section of list.children)section.hidden=!section.querySelector("button:not([hidden])");
-    modal.querySelector("#scene-count").textContent=`${list.querySelectorAll("button:not([hidden])").length} panoramas · ${panoramas.length-used.size} unused`;
+    const count=list.querySelectorAll("button:not([hidden])").length;
+    modal.querySelector("#scene-count").textContent=count?`${count} of ${panoramas.length} shown`:"No unused views here";
   }
   mark();
-  modal.querySelector("#unused").onchange=mark;
+  modal.querySelector("#unused").onchange=location.onchange=()=>{mark();list.scrollTop=0};
   list.onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
     selected=Number(b.dataset.scene);mark();

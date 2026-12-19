@@ -1,10 +1,10 @@
-import {chooseCast,chooseScene} from "./src/editor.js?v=230";
-import {sceneStyles,composition} from "./src/artwork.js?v=230";
-import {createBookPlan,storyChoices,manifestFor,bookPlanFromManifest,TRIM_SIZES,DIFFICULTIES,STYLE_PACKS,BRAND_STYLES,slugify} from "./src/puzzle-engine.js?v=230";
-import {settings} from "./src/cases.js?v=230";
-import {bookPages,escapeHtml as h,printPageStyle,pad} from "./src/book-interior.js?v=230";
-import {kdpFilenames} from "./src/kdp-upload.js?v=230";
-import {icon} from "./src/icons.js?v=230";
+import {chooseCast,chooseScene} from "./src/editor.js?v=240";
+import {sceneStyles,composition,characters,panoramas} from "./src/artwork.js?v=240";
+import {createBookPlan,storyChoices,manifestFor,bookPlanFromManifest,TRIM_SIZES,DIFFICULTIES,STYLE_PACKS,BRAND_STYLES,slugify} from "./src/puzzle-engine.js?v=240";
+import {settingOptions,destinations} from "./src/cases.js?v=240";
+import {bookPages,escapeHtml as h,printPageStyle,pad} from "./src/book-interior.js?v=240";
+import {kdpFilenames} from "./src/kdp-upload.js?v=240";
+import {icon} from "./src/icons.js?v=240";
 
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const form=$("#config"), modal=$("#modal"), stage=$("#book-preview"), paper=$("#paper");
@@ -35,19 +35,21 @@ const pick=(label,key,options,disabled=[])=>`<label>${label}<select name="${key}
 const number=(label,key,min,max)=>`<label>${label}<input type="number" name="${key}" min="${min}" max="${max}" value="${plan.config[key]}"></label>`;
 const accordion=(name,title,inside)=>`<details id="${name}"><summary>${title}${icon("down")}</summary><div class="fields">${inside}</div></details>`;
 function controls(){
+  const sites=new Set(plan.cases.map(k=>k.site)),views=new Set(plan.cases.map(k=>k.scene));
   const c=plan.config, open=$$("details[open]").map(x=>x.id), pos=$("#settings").scrollTop;
   form.innerHTML=`<section><h2>Book details</h2>
     ${input("Book title","title",92)}
     <div class="split">${input("Author","author",50)}${number("Volume","volume",1,999)}</div>
     ${accordion("metadata","Publishing details",pick("Subtitle","subtitleMode",{auto:"Automatic",manual:"Custom"})+(c.subtitleMode==="manual"?input("Custom subtitle","subtitle",104):`<p>${h(c.subtitle)}</p>`)+input("Series","series",64)+input("Imprint","imprint",60)+number("Copyright year","year",1900,2200))}
     </section><section><h2>Mystery collection</h2>
-    ${pick("Setting","setting",{mixed:"Mixed settings",...settings})}
+    ${pick("Setting","setting",c.edition<4?{...settingOptions,mixed:"Mixed settings · original four"}:settingOptions)}
+    <p>${sites.size===1?h(plan.cases[0].site):sites.size+" locations"} · ${views.size} ${views.size===1?"view":"views"} in this book</p>
     <div class="step"><span>Cases</span><div><button type="button" data-act="fewer" aria-label="Fewer cases" ${c.caseCount<=(c.ink==="color"?7:2)?"disabled":""}>${icon("minus")}</button><input aria-label="Case count" type="number" min="${c.ink==="color"?7:2}" max="12" name="caseCount" value="${c.caseCount}"><button type="button" data-act="more" aria-label="More cases" ${c.caseCount>=12?"disabled":""}>${icon("plus")}</button></div></div>
     ${pick("Difficulty","difficulty",DIFFICULTIES)}
     ${c.difficulty==="ascending"?`<div class="levels">${["easy","medium","hard"].map(d=>`<label><input name="level" type="checkbox" value="${d}" ${c.ascendingLevels.includes(d)?"checked":""}>${DIFFICULTIES[d].label}</label>`).join("")}</div>`:`<p>${DIFFICULTIES[c.difficulty].description}</p>`}
     </section><section><h2>Illustrations</h2>
-    ${c.edition===1?`<button type="button" class="secondary" data-act="upgrade">Make illustrated copy</button><p>Keeps your edits and adds the new stories and artwork to a separate draft.</p>`:""}
-    ${pick("Character collection","company",{ensemble:"All 80 portraits",auto:"Original rotation",original:"Original cast",new:"New characters"})}
+    ${c.edition<4?`<button type="button" class="secondary" data-act="upgrade">${c.edition===1?"Make illustrated copy":"Make expanded copy"}</button><p>Keeps the original in your library. The copy uses the new rotation of stories, searches and artwork with your edits.</p>`:""}
+    ${pick("Character collection","company",{ensemble:c.edition<4?"Original 80 portraits":`All ${characters.length} portraits`,auto:"Original rotation",original:"Original cast",new:"New characters"})}
     ${pick("Panoramas","sceneStyle",sceneStyles)}
     ${pick("Suspect portraits","portraits",{show:"Show portraits",hide:"Names and roles only"})}
     <p>Full-width panoramas · ${Math.min(...plan.cases.map(c=>composition(plan.pages,c.scene).ppi))} PPI minimum at trim.</p>
@@ -79,6 +81,7 @@ form.onchange=e=>{
     if(!confirm("Switching settings resets custom stories, characters and panoramas. Continue?"))return controls();
     config.edits={};
   }
+  if(key==="setting"&&c.edition!==1)config.edition=4;
   if(key==="ink"&&field.value==="color"&&c.caseCount<7)notice("Adjusted to seven cases for the colour page minimum.");
   const target=["portraits","sceneStyle","company","binding","bleed"].includes(key)?(plan.cases.find(c=>focusedPage>=c.page&&focusedPage<c.page+8)?.page??7):["title","series","subtitle","subtitleMode","author","imprint"].includes(key)?1:key==="year"?2:key==="setting"||key==="volume"?7:key==="difficulty"||key==="level"?8:page;
   try{
@@ -152,7 +155,7 @@ function show(title,body){
 function libraryView(){
   show("Book library",`<div class="row"><button data-act="new" class="primary">${icon("plus")}New book</button><button data-act="import" class="secondary">${icon("upload")}Import manifest</button></div>
    <p>Saved in this browser. Export a manifest to keep a portable copy.</p>
-   ${library.length?library.map(({id,manifest},i)=>`<div class="entry"><button data-open="${i}"><b>${h(manifest.config.title)}</b><small>Vol. ${manifest.config.volume} · ${manifest.version===1||manifest.config.edition===1?"Original":"Revised"} · ${manifest.config.caseCount} cases · ${h(manifest.config.trim)} in</small></button><button data-copy="${i}" title="Duplicate as next volume">${icon("copy")}</button><button data-delete="${i}" title="Remove saved book">${icon("trash")}</button></div>`).join(""):"<p>No saved books yet. Use Save book to add the current volume.</p>"}`)
+   ${library.length?library.map(({id,manifest},i)=>`<div class="entry"><button data-open="${i}"><b>${h(manifest.config.title)}</b><small>Vol. ${manifest.config.volume} · ${settingOptions[manifest.config.setting]?.label||"Mixed settings"} · ${manifest.config.caseCount} cases · ${h(manifest.config.trim)} in</small></button><button data-copy="${i}" title="Duplicate as next volume">${icon("copy")}</button><button data-delete="${i}" title="Remove saved book">${icon("trash")}</button></div>`).join(""):"<p>No saved books yet. Use Save book to add the current volume.</p>"}`)
 }
 function save(){
   const id=activeId||crypto.randomUUID();
@@ -165,31 +168,50 @@ function duplicate(c){
   let volume=c.volume+1;
   while(library.some(x=>x.manifest.config.volume===volume))volume++;
   if(volume>999)throw Error("No more volumes in this range.");
-  activeId=null;apply(createBookPlan({...c,volume,edition:3,edits:{},variants:[]}),7);modal.close();notice("New volume created with fresh grids and the default case texts.");
+  activeId=null;apply(createBookPlan({...c,volume,edition:4,edits:{},variants:[]}),7);modal.close();notice("New volume created with fresh grids and the default case texts.");
 }
 function edit(){
   const i=Math.floor((focusedPage-7)/8), c=plan.cases[i];
-  const stories=storyChoices(c.setting);
   show("Edit case "+pad(i+1),`<form id="writing">
-    <label>Story library<select id="stories"><option value="">Current briefing</option>
-    ${stories.map(([title,story],n)=>{
-      const other=plan.cases.find(k=>k.number!==c.number&&k.story===story);
-      return `<option value="${n}">${h(title)}${other?" · case "+pad(other.number):""}</option>`;
-    }).join("")}</select></label>
+    <label>Case setting<select id="case-location">${destinations.map(d=>
+      `<option value="${d.scene}" ${d.scene===c.setting?"selected":""}>${h(d.site)} · ${h(d.label)}</option>`).join("")}</select></label>
+    <label>Story library<select id="stories"></select></label>
     ${input("Case title","title",42,c)}
     <label>Briefing<textarea name="story" rows="5" maxlength="280">${h(c.story)}</textarea></label>
-    <p>Use Characters to edit names, roles and portraits.</p><p role="alert"></p>
+    <p id="edit-note"></p><p role="alert"></p>
     <div class="row"><button class="secondary" type="button" data-act="resetcase">Restore story</button><button class="primary" type="submit">Apply changes</button></div></form>`);
-  const writing=$("#writing").elements;
-  $("#stories").onchange=e=>{
-    const selected=e.target.value;
-    const [title,story]=selected===""?[c.title,c.story]:stories[Number(selected)];
-    writing.namedItem("title").value=title;
-    writing.namedItem("story").value=story;
-  };
-  $("#writing").onsubmit=e=>{
+  const form=$("#writing"), location=$("#case-location"), list=$("#stories");
+  const used=story=>plan.cases.find(k=>k!==c&&k.story===story);
+  let stories;
+  function readStory(){
+    const [title,story]=list.value===""?[c.title,c.story]:stories[Number(list.value)];
+    form.elements.namedItem("title").value=title;
+    form.elements.namedItem("story").value=story;
+  }
+  function changeLocation(){
+    const id=Number(location.value),same=id===c.setting;
+    stories=storyChoices(id);
+    list.innerHTML=(same?'<option value="">Current briefing</option>':"")+stories.map(([title,story],n)=>{
+      const other=used(story);
+      return `${n===0?'<optgroup label="At this location">':n===12?'</optgroup><optgroup label="Any setting">':""}<option value="${n}">${h(title)}${other?" · case "+pad(other.number):""}</option>`;
+    }).join("")+"</optgroup>";
+    if(!same)list.value=String(stories.findIndex(([,story])=>!used(story)));
+    $("#edit-note").textContent=same?"Choose a story or write your own. Your puzzles stay the same.":
+      "Moving this case changes its six searches, rooms, roles and panorama. Names, portraits and other cases stay the same.";
+    readStory();
+  }
+  location.onchange=changeLocation;
+  list.onchange=readStory;
+  changeLocation();
+  form.onsubmit=e=>{
     e.preventDefault();
-    const data=new FormData(e.target), item={...plan.config.edits[i],title:data.get("title"),story:data.get("story")};
+    const data=new FormData(form), item={...plan.config.edits[i],title:data.get("title"),story:data.get("story")};
+    if(Number(location.value)!==c.setting){
+      item.location=Number(location.value);
+      const choices=panoramas.filter(p=>p.setting===item.location);
+      item.scene=(choices.find(p=>!plan.cases.some(k=>k!==c&&k.scene===p.id))??choices[0]).id;
+      item.roles=[...destinations[item.location].roles];
+    }
     try{
       apply(createBookPlan({...plan.config,edits:{...plan.config.edits,[i]:item}}),c.page);
       modal.close();pane("proof")
@@ -238,7 +260,7 @@ async function generate(kind){
   busy=true;$$("dialog button").forEach(b=>b.disabled=true);
   status.textContent="Preparing pages…";
   try{
-    const {exportBookPdf,exportKdpUploadPdf,checkFit}=await import("./src/export-pdf.js?v=230");
+    const {exportBookPdf,exportKdpUploadPdf,checkFit}=await import("./src/export-pdf.js?v=240");
     if(kind==="print"){
       const print=$("#print");print.className="book-pages";print.dataset.ink=plan.config.ink;
       print.innerHTML=html.join("");print.hidden=false;print.classList.add("pdf-layout");
@@ -250,7 +272,7 @@ async function generate(kind){
     if(kind!=="sheet"&&!files.interior)files.interior=await exportBookPdf(plan,(n,total)=>status.textContent=`Preparing page ${n} of ${total}…`);
     if(kind!=="interior"&&!files.sheet)files.sheet=await exportKdpUploadPdf(plan);
     if(kind==="package"&&!files.package){
-      const {zipFiles}=await import("./src/zip-files.js?v=230");
+      const {zipFiles}=await import("./src/zip-files.js?v=240");
       files.package=await zipFiles(["interior","sheet"].map(key=>({name:names[key],blob:files[key]})));
     }
     download(files[kind],names[kind]);status.textContent=`Ready · ${names[kind]}`;
@@ -274,12 +296,12 @@ const actions={
     variants[i]++;apply(createBookPlan({...plan.config,variants}));notice("New grid generated. The evidence and verdict are unchanged.");
   },
   upgrade:()=>{
-    const next=createBookPlan({...plan.config,edition:3,portraits:"show",sceneStyle:"all"});
+    const next=createBookPlan({...plan.config,edition:4,portraits:"show",sceneStyle:"all",company:"ensemble"});
     const original=manifestFor(plan);
     const same=library.some(x=>x.id===activeId&&JSON.stringify(manifestFor(bookPlanFromManifest(x.manifest)))===JSON.stringify(original));
     if(!same&&!write("library",[{id:crypto.randomUUID(),manifest:original},...library]))return;
     library=read("library",library);
-    activeId=null;apply(next,7);pane("proof");notice("Original kept in the library. You’re editing the illustrated copy.");
+    activeId=null;apply(next,7);pane("proof");notice("Original kept in the library. You’re editing the new copy.");
   },
   cast:()=>artwork("cast"),scene:()=>artwork("scene"),
   duplicate:()=>duplicate(plan.config),edit,resetcase:()=>{

@@ -160,24 +160,25 @@ export function pagePlanFor(input = {}) {
 }
 
 
-import { generatePuzzle, validatePuzzle, normalizeWords } from "./search-engine.js?v=230";
-import { settings, extras, names, evidence, general, traits, weapons, accounts } from "./cases.js?v=230";
+import { generatePuzzle, validatePuzzle, normalizeWords } from "./search-engine.js?v=240";
+import { settings, destinations, settingOptions, extras, names, evidence, general, traits, weapons, accounts } from "./cases.js?v=240";
 
-import {characters,profiles,panoramas,defaultScene,sceneStyles} from "./artwork.js?v=230";
-import {additionalOpenings} from "./second-collection.js?v=230";
-import {openings} from "./openings.js?v=230";
+import {characters,profiles,panoramas,defaultScene,sceneStyles} from "./artwork.js?v=240";
+import {additionalOpenings} from "./second-collection.js?v=240";
+import {newStories,extraLocal} from "./new-settings.js?v=240";
+import {openings} from "./openings.js?v=240";
 
 export const DEFAULT_BOOK_CONFIG = {
   title:"The Blackthorn Files", author:"Zaney", series:"Zaney Murder Mysteries", imprint:"Zaney Press",
   subtitle:"", subtitleMode:"auto", volume:1, year:new Date().getFullYear(), caseCount:12,
   setting:"mixed", difficulty:"ascending", ascendingLevels:["easy","medium","hard"],
-  brand:"teal", stylePack:"editorial", trim:"7x10", bleed:"full", binding:"safe", ink:"bw", sceneStyle:"all", portraits:"show", company:"ensemble", edition:3, edits:{}
+  brand:"teal", stylePack:"editorial", trim:"7x10", bleed:"full", binding:"safe", ink:"bw", sceneStyle:"all", portraits:"show", company:"ensemble", edition:4, edits:{}
 };
 const clean=(t,n)=>String(t??"").trim().replace(/\s+/g," ").slice(0,n);
 export function normalizeBookConfig(input={}) {
   const d=DEFAULT_BOOK_CONFIG, c={...d,...input}, out={...d};
   for(const [key,n] of Object.entries({title:92,author:50,imprint:60,series:64})) out[key]=clean(c[key],n)||d[key];
-  for(const [key,values] of Object.entries({trim:TRIM_SIZES,setting:settings,difficulty:DIFFICULTIES,brand:BRAND_STYLES,stylePack:STYLE_PACKS}))
+  for(const [key,values] of Object.entries({trim:TRIM_SIZES,setting:settingOptions,difficulty:DIFFICULTIES,brand:BRAND_STYLES,stylePack:STYLE_PACKS}))
     if(typeof c[key]==="string" && Object.hasOwn(values,c[key])) out[key]=c[key];
   out.ink=c.ink==="color"?"color":"bw";
   out.bleed=c.bleed==="full"?"full":"none";
@@ -190,7 +191,8 @@ export function normalizeBookConfig(input={}) {
   out.subtitleMode=c.subtitleMode==="manual"?"manual":"auto";
   out.subtitle=out.subtitleMode==="auto"?`${out.caseCount} Murder Mysteries in ${out.caseCount*6} Word Searches`:clean(c.subtitle,104);
   out.variants=Array.from({length:72},(_,i)=>Math.floor(clamp(c.variants?.[i],0,99999)));
-  out.edition=[1,2,3].includes(c.edition)?c.edition:d.edition;
+  out.edition=[1,2,3,4].includes(c.edition)?c.edition:d.edition;
+  if(settings[out.setting]?.scene>=4||["discover","heritage"].includes(out.setting))out.edition=4;
   out.company=["original","new","auto","ensemble"].includes(c.company)?c.company:d.company;
   out.sceneStyle=typeof c.sceneStyle==="string"&&Object.hasOwn(sceneStyles,c.sceneStyle)?c.sceneStyle:d.sceneStyle;
   out.portraits=c.portraits==="hide"?"hide":"show";
@@ -202,7 +204,9 @@ export function normalizeBookConfig(input={}) {
   };
   for(let i=0;i<12;i++){
     const edit=c.edits?.[i];
-    if(edit) out.edits[i]={title:clean(edit.title,42),story:clean(edit.story,280),scene:artId(edit.scene,panoramas),
+    if(edit?.location!=null&&(!Number.isInteger(edit.location)||!destinations[edit.location]))
+      throw Error("Unknown case setting.");
+    if(edit) out.edits[i]={location:edit.location??null,title:clean(edit.title,42),story:clean(edit.story,280),scene:artId(edit.scene,panoramas),
       cast:Array.from({length:4},(_,j)=>clean(edit.cast?.[j],22)),
       roles:Array.from({length:4},(_,j)=>clean(edit.roles?.[j],22)),
       faces:Array.from({length:4},(_,j)=>artId(edit.faces?.[j],characters))};
@@ -266,38 +270,69 @@ function makeSearch(seed,theme,task,code,difficulty){
 export function deduce(groups,codes){
   return groups.map((group,g)=>group.filter(item=>item.attrs.every((a,i)=>!codes[g*2+i]||a===codes[g*2+i])));
 }
+const dedicatedStories=[
+  ...extraLocal.map((extra,i)=>[...extra,...openings[i],...additionalOpenings[i]]),
+  ...newStories
+];
 export function storyChoices(setting){
-  return [...openings[setting],...additionalOpenings[setting],...openings[4]];
+  return [...dedicatedStories[setting],...openings[4]];
+}
+
+// Editions 1–3 use their original four-stop order, story banks and portrait IDs.
+// Keep the legacy moduli independent of future library additions.
+function legacyCase(config,i){
+  const {setting,volume,edition}=config;
+  const mixed=setting==="mixed",index=mixed?Math.floor(i/4):i;
+  const theme=mixed?destinations[(i+volume-1)%4]:settings[setting];
+  const local=edition===1?theme.stories:openings[theme.scene];
+  const other=edition===1?extras:openings[4];
+  const bank=mixed?[...local,other[i%4],other[4+i%4]]:[...local,...other];
+  let offset=index+(mixed?3:1)*(volume-1);
+  if(edition===3){
+    bank.push(...additionalOpenings[theme.scene]);
+    if(!mixed)offset=index+12*(volume-1);
+  }
+  return {theme,index,opening:bank[offset%bank.length],castGroup:(12+i+(volume-1)*12)%20};
+}
+
+const tours={
+  mixed:[4,5,6,7,0,1,2,3],
+  discover:[4,5,6,7],
+  heritage:[0,1,2,3]
+};
+function expandedCase({setting,volume},i){
+  // Reserve a complete volume's slots even if the book is shortened later.
+  const position=(volume-1)*12+i;
+  const tour=tours[setting];
+  const theme=tour?destinations[tour[position%tour.length]]:settings[setting];
+  const index=tour?Math.floor(position/tour.length):position;
+  const bank=tour?dedicatedStories[theme.scene]:storyChoices(theme.scene);
+  const opening=bank[index%bank.length];
+  const castGroup=(20+position)%(characters.length/4);
+  return {theme,index,opening,castGroup};
 }
 function caseFor(config,i){
   const {volume,setting,caseCount,difficulty,ascendingLevels}=config;
   const seed=`zaney-mystery-v1/${volume}/${setting}/${i}`, rng=createRng(seed);
-  const mixed=setting==="mixed", index=mixed?Math.floor(i/4):i;
-  const theme=settings[mixed?Object.keys(settings)[(i+volume-1)%4]:setting];
-  // Retain the first two volumes and keep earlier saved editions reproducible.
-  const local=config.edition===1?theme.stories:openings[theme.scene];
-  const other=config.edition===1?extras:openings[4];
+  const original=config.edition===4?expandedCase(config,i):legacyCase(config,i);
+  const {index,castGroup}=original;
   const edit=config.edits[i];
-  const bank=mixed ? [...local,other[i%4],other[4+i%4]] : [...local,...other];
-  let offset=index+(mixed?3:1)*(volume-1);
-  if(config.edition===3){
-    bank.push(...additionalOpenings[theme.scene]);
-    if(!mixed)offset=index+12*(volume-1);
-  }
-  const [title,story]=bank[offset%bank.length];
-  const first=config.company==="ensemble"
-    ? 4*((12+i+(volume-1)*12)%(characters.length/4))
-    : 4*((i+volume-1)%names.length);
+  const theme=destinations[edit?.location]??original.theme;
+  const moved=theme!==original.theme;
+  const [title,story]=moved?dedicatedStories[theme.scene][index%12]:original.opening;
+  const fullCast=config.company==="ensemble"||(config.edition===4&&config.company!=="auto");
+  const first=4*(fullCast?castGroup:(i+volume-1)%names.length);
   const faces=Array.from({length:4},(_,j)=>edit?.faces?.[j]??first+j);
   if(new Set(faces).size!==4)throw Error("Choose a different portrait for each suspect.");
   const alternate=config.company==="new"||(["auto","ensemble"].includes(config.company)&&volume%2===0);
   const roster=alternate?profiles:characters;
+  const settingRoles=moved||(config.edition===4&&config.company==="ensemble");
   const cast=faces.map((id,j)=>edit?.cast?.[j]||roster[id].name);
   if(new Set(cast.map(n=>n.toLowerCase())).size<4)throw new Error("Give each suspect a different name.");
   const options=traits.map(t=>shuffle(t,rng).slice(0,2));
   const groups=[cast,theme.rooms,shuffle(weapons,rng).slice(0,4)].map((items,g)=>{
     const pairs=shuffle([0,1,2,3],rng);
-    return items.map((name,j)=>({name,role:g===0?(edit?.roles?.[j]||roster[faces[j]].role||theme.roles[j]):"",attrs:[options[2*g][pairs[j]%2],options[2*g+1][Math.floor(pairs[j]/2)]]}));
+    return items.map((name,j)=>({name,role:g===0?(edit?.roles?.[j]||(settingRoles?theme.roles[j]:roster[faces[j]].role||theme.roles[j])):"",attrs:[options[2*g][pairs[j]%2],options[2*g+1][Math.floor(pairs[j]/2)]]}));
   });
   const truth=groups.map(group=>group[Math.floor(rng()*4)]);
   const puzzles=truth.flatMap(x=>x.attrs).map((code,t)=>{
@@ -312,7 +347,7 @@ function caseFor(config,i){
   const solution=deduce(groups,puzzles.map(readCode));
   if(solution.some((items,g)=>items.length!==1||items[0]!==truth[g]))throw new Error("Ambiguous verdict");
   return {number:i+1,page:7+i*8,site:theme.site,setting:theme.scene,faces,showFaces:config.portraits==="show",
-    scene:edit?.scene??defaultScene(theme.scene,index,volume,config.sceneStyle),title:edit?.title||title,story:edit?.story||story,groups,truth,puzzles};
+    scene:edit?.scene??defaultScene(theme.scene,index,volume,config.sceneStyle,moved?4:config.edition),title:edit?.title||title,story:edit?.story||story,groups,truth,puzzles};
 }
 export function createBookPlan(input={}){
   const config=normalizeBookConfig(input),pages=pagePlanFor(config);

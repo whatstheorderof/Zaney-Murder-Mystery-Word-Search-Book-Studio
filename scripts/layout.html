@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Studio print checks</title>
-<link rel="stylesheet" href="../fonts/book-fonts.css?v=230"><link rel="stylesheet" href="../book.css?v=230">
+<link rel="stylesheet" href="../fonts/book-fonts.css?v=240"><link rel="stylesheet" href="../book.css?v=240">
 <h1>Studio print checks</h1><pre id="report">Loading</pre><div class="pdf-layout"><div class="book-pages" data-ink="bw"></div></div>
 <script type="module">
-import {createBookPlan,TRIM_SIZES} from "../src/puzzle-engine.js?v=230";
-import {bookPages} from "../src/book-interior.js?v=230";
-import {checkFit} from "../src/export-pdf.js?v=230";
-import {kdpUploadSheet} from "../src/kdp-upload.js?v=230";
+import {createBookPlan,TRIM_SIZES} from "../src/puzzle-engine.js?v=240";
+import {bookPages} from "../src/book-interior.js?v=240";
+import {checkFit} from "../src/export-pdf.js?v=240";
+import {kdpUploadSheet} from "../src/kdp-upload.js?v=240";
 const report=document.querySelector("#report"), root=document.querySelector(".book-pages");
 async function run(){
  let count=0,failures={};
@@ -36,7 +36,7 @@ async function run(){
     await check(secondPages[c.page-1],trim+" "+binding+" vol 2");
     await check(secondPages[c.page+6],trim+" "+binding+" vol 2");
   }
-  for(const volume of [3,4]){
+  for(const volume of [3,4,5,6,7,8]){
     const extra=createBookPlan({trim,binding,volume,bleed}), layout=bookPages(extra);
     for(const c of extra.cases)await check(layout[c.page-1],trim+" "+binding+" vol "+volume);
   }

@@ -1,5 +1,5 @@
-import { pagePlanFor, slugify, typographyFor } from "./puzzle-engine.js?v=230";
-import { escapeHtml, sheet } from "./book-interior.js?v=230";
+import { pagePlanFor, slugify, typographyFor } from "./puzzle-engine.js?v=240";
+import { escapeHtml, sheet } from "./book-interior.js?v=240";
 
 const TITLE_LIMIT = 200;
 const guideTitle = "KDP paperback upload sheet";
@@ -31,14 +31,16 @@ export function kdpFilenames(config) {
 
 export function kdpBookDetails(plan) {
   const { config, puzzles, pages } = plan;
+  const sites=new Set(plan.cases.map(c=>c.site));
+  const place=sites.size===1?" at "+plan.cases[0].site:" across "+sites.size+" settings";
   const description = [
-    `Investigate ${config.caseCount} murder mysteries in ${puzzles.length} word searches.`,
+    `Investigate ${config.caseCount} murder mysteries${place} in ${puzzles.length} word searches.`,
     "Search each scene for hidden words, recover six pieces of evidence and work out who committed the crime, where it happened and what they used.",
     "Each case includes four suspects, a deduction sheet and a complete explanation with marked answer grids."
   ].join(" ");
   const candidates = [
     "cosy crime brain teasers", "whodunit pencil puzzles", "detective activities for adults",
-    "hidden word games", "solve the case", "British mystery collection", "deductive reasoning",
+    "hidden word games", "solve the case", "cosy mystery collection", "deductive reasoning",
     "paperback puzzle challenges", "amateur sleuth gifts", "code breaking games"
   ];
   const words = (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

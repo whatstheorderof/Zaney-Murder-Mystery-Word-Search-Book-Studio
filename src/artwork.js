@@ -1,6 +1,7 @@
-import {names} from "./cases.js?v=230";
-import {additionalNames,additionalProfiles} from "./second-collection.js?v=230";
-import {plateSizes} from "./plate-sizes.js?v=230";
+import {newCast,newViews} from "./new-settings.js?v=240";
+import {names} from "./cases.js?v=240";
+import {additionalNames,additionalProfiles} from "./second-collection.js?v=240";
+import {plateSizes} from "./plate-sizes.js?v=240";
 
 export const MIN_PPI=300;
 function files(key){
@@ -14,20 +15,30 @@ export const panoramas=[
   "The meadow gate","The country halt","Boats at low tide","Outside the Regent",
   "The writing desk","The compartment","The coast path","The dressing room",
   "The walled garden","The signal box","The boatyard","The orchestra pit",
-  "The sundial terrace","The booking hall","The lifeboat house","Up in the flies"
+  "The sundial terrace","The booking hall","The lifeboat house","Up in the flies",
+  ...newViews.flat()
 ].map((title,id)=>{
   const [width,height]=plateSizes[id];
-  return {title,id,setting:id%4,...files("panorama-"+id),fileWidth:width,fileHeight:height,x:0,y:0,width,height};
+  const setting=(id<20?0:4)+id%4;
+  return {title,id,setting,...files("panorama-"+id),fileWidth:width,fileHeight:height,x:0,y:0,width,height};
 });
-export const characters=[...names.flat(),...additionalNames].map((name,id)=>({
+export const characters=[...names.flat(),...additionalNames,...newCast.map(([name])=>name)].map((name,id)=>({
   name,id,...files("cast-"+Math.floor(id/4)),fileWidth:1254,fileHeight:1254,
   x:id%2*627,y:Math.floor(id/2)%2*627,width:627,height:627
 }));
 export const artLibrary={portrait:characters,scene:panoramas};
 export const sceneStyles={
-  all:"All 20 panoramas",places:"New locations",varied:"Original rotation",sketch:"Pen and ink",classic:"Wood engravings"
+  all:`All ${panoramas.length} panoramas`,places:"Alternate views",varied:"Original rotation",sketch:"Detail views",classic:"Opening views"
 };
-export function defaultScene(setting,index,volume,mode){
+export function defaultScene(setting,index,volume,mode,edition){
+  if(edition>=4){
+    const views=panoramas.filter(p=>p.setting===setting);
+    const sequence={
+      all:views.map((_,i)=>i),classic:[0],places:views.length===3?[1,2]:[3,4],
+      varied:views.length===3?[0,1,2]:[1,2,0],sketch:[1,2]
+    }[mode];
+    return views[sequence[index%sequence.length]].id;
+  }
   // Preserve the original rotations for saved books. Each new mixed volume
   // advances three places so the next book sees the other two views first.
   const options={all:[1,3,0,4,2],places:[3,4],classic:[0],sketch:[1,2],varied:[1,2,0]}[mode];
@@ -65,4 +76,4 @@ const company=[
   ["Uma Kapoor","Chemist"],["Winifred Dunn","Landlady"],["Charles Drake","Shipowner"],["Bill Fisher","Deckhand"],
   ["Celia Walsh","Costumier"],["Victor Byrne","Pianist"],["Margaret Shaw","Playwright"],["Robert Mott","Manager"]
 ];
-export const profiles=[...company,...additionalProfiles].map(([name,role],id)=>({name,role,id}));
+export const profiles=[...company,...additionalProfiles,...newCast.map(([,name,role])=>[name,role])].map(([name,role],id)=>({name,role,id}));

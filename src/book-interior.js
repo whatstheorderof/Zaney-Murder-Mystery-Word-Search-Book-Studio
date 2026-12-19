@@ -1,4 +1,4 @@
-import { BRAND_STYLES, DIFFICULTIES } from "./puzzle-engine.js?v=230";
+import { BRAND_STYLES, DIFFICULTIES } from "./puzzle-engine.js?v=240";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -63,7 +63,7 @@ function copyrightPage(plan, number) {
 
 const h=escapeHtml;
 export const pad=n=>String(n).padStart(2,"0");
-import {cropMarkup,panoramaMarkup} from "./artwork.js?v=230";
+import {cropMarkup,panoramaMarkup} from "./artwork.js?v=240";
 const header=(l,r)=>`<div class="run"><b>${l}</b><span>${r}</span></div>`;
 const heading=t=>`<div class="ornament"><i></i><b>${t}</b><i></i></div>`;
 const nextPage=(plan,i)=>9+8*plan.cases.length+i*(6/plan.pages.solutionsPerPage);

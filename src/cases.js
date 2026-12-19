@@ -1,3 +1,4 @@
+import {newSettings} from "./new-settings.js?v=240";
 // Each setting supplies its own cast, places, vocabulary and four opening cases.
 // Additional stories travel between settings when producing a single-theme collection.
 export const settings = {
@@ -48,7 +49,12 @@ export const settings = {
       ["The Broken Bow","The first violin missed her cue. Behind the scenes the conductor found her dead, her bow snapped in half and a stranger’s name written on her score."],
       ["The Dress Rehearsal","A stage manager called a halt when a prop went missing. The company searched the building. They found the missing prop first, then the murdered designer."]
     ]
-  }
+  },
+  ...newSettings
+};
+export const destinations=Object.values(settings);
+export const settingOptions={
+  mixed:"Mixed settings · all eight",discover:"New settings only",heritage:"Original settings only",...settings
 };
 export const extras = [
  ["A Letter in Wax","A blackmailer sent four identical letters demanding payment. All four recipients came to the meeting. One killed the writer before a penny changed hands."],

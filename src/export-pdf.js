@@ -1,8 +1,8 @@
 import { drawObject, pushGraphicsState, popGraphicsState, translate, scale, PDFDocument, PDFName, PDFString, grayscale, rgb } from "../vendor/pdf-lib-1.17.1.mjs";
-import "../vendor/fontkit-1.1.1.js?v=230";
-import {artLibrary,MIN_PPI} from "./artwork.js?v=230";
-import { bookPages, pageTrimInsets } from "./book-interior.js?v=230";
-import { kdpUploadSheet } from "./kdp-upload.js?v=230";
+import "../vendor/fontkit-1.1.1.js?v=240";
+import {artLibrary,MIN_PPI} from "./artwork.js?v=240";
+import { bookPages, pageTrimInsets } from "./book-interior.js?v=240";
+import { kdpUploadSheet } from "./kdp-upload.js?v=240";
 
 const point = 72 / 96;
 const fontFiles = new Map([

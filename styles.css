@@ -154,7 +154,7 @@ dialog:has(.scene-list,.lineup) header{margin-bottom:0}
 dialog .context{margin:0 0 14px;font-family:var(--serif)}
 dialog footer{display:flex;justify-content:space-between;gap:5px;padding-top:14px;border-top:1px solid var(--line)}
 .scene-list,.portraits{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 8px 6px 3px}
-.scene-list{max-height:calc(92dvh - 218px)}
+.scene-list{max-height:calc(92dvh - 244px)}
 .scene-list section+section{margin-top:14px}
 .scene-list h3{font:700 16px var(--serif);margin:0 0 8px}
 .scene-list section>div,.portraits,.lineup,.browse,#profile{display:grid;gap:10px}
@@ -192,7 +192,7 @@ dialog [role=alert]{font-weight:600;color:#9d3823}
  .lineup small{display:none}
  .scene-list section>div{grid-template-columns:1fr}
  .scene-list .engraving{max-width:380px}
- .scene-list{max-height:calc(90dvh - 201px)}
+ .scene-list{max-height:calc(90dvh - 250px)}
 }
 @media(max-width:520px){
  .portraits{grid-template-columns:repeat(3,minmax(0,1fr));max-height:calc(90dvh - 446px);min-height:150px}
@@ -223,3 +223,8 @@ dialog [role=alert]{font-weight:600;color:#9d3823}
 @media(max-width:470px){.tools{gap:2px;padding-inline:5px}.tools button{padding:6px}.tools .zoom{position:static;transform:none}.tools #zoom{min-width:40px}.proof-options{gap:0}}
 
 .bleed-options label + p{margin-top:9px!important}
+
+.scene-filter{justify-content:flex-start;flex-wrap:wrap}
+.scene-filter select{width:auto;max-width:100%;min-height:34px;padding:5px 8px;margin:0}
+.scene-filter span{margin-left:auto}
+#writing #edit-note{font-size:13px;line-height:1.45}
