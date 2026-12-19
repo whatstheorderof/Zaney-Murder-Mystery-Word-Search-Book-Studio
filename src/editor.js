@@ -1,8 +1,8 @@
-import {characters,profiles,panoramas,cropMarkup} from "./artwork.js?v=220";
-import {escapeHtml as h,pad} from "./book-interior.js?v=220";
-import {settings} from "./cases.js?v=220";
+import {composition,characters,profiles,panoramas,cropMarkup} from "./artwork.js?v=230";
+import {escapeHtml as h,pad} from "./book-interior.js?v=230";
+import {settings} from "./cases.js?v=230";
 
-const portrait=id=>cropMarkup("portrait",id);
+const portrait=id=>cropMarkup("portrait",id,true);
 const footer=(label,reset)=>`<footer><button type="button" class="secondary" id="restore">${reset}</button>
   <button type="button" class="primary" id="commit">${label}</button></footer>`;
 
@@ -11,18 +11,29 @@ export function chooseScene({modal,show,c,plan,save}){
   let selected=plan.config.edits[c.number-1]?.scene??null;
   const themes=Object.values(settings);
   const order=[c.setting,...themes.map(t=>t.scene).filter(i=>i!==c.setting)];
+  const used=new Map(plan.cases.filter(k=>k.number!==c.number).map(k=>[k.scene,k.number]));
+  const current=selected??c.scene;
   show("Panoramas",`<p class="context">Case ${pad(c.number)} &nbsp; / &nbsp; ${h(c.title)}</p>
+    <div class="art-filter"><label><input type="checkbox" id="unused"> Unused only</label><span id="scene-count"></span></div>
     <div class="scene-list">${order.map(i=>`<section><h3>${themes[i].label}${i===c.setting?" · this case":""}</h3>
-    <div>${[4,8,0].map(n=>{
-      const id=n+i,other=plan.cases.find(k=>k.number!==c.number&&k.scene===id);
-      return `<button data-scene="${id}">${cropMarkup("scene",id)}<span>${panoramas[id].title}</span>${other?`<small>Used in case ${pad(other.number)}</small>`:""}</button>`;
+    <div>${panoramas.filter(p=>p.setting===i).map(({id,title})=>{
+      const other=used.get(id);
+      return `<button type="button" data-scene="${id}" aria-pressed="${current===id}">${cropMarkup("scene",id,true)}<span>${h(title)}</span><small>${composition(plan.pages,id).ppi} PPI${other?" · case "+pad(other):""}</small></button>`;
     }).join("")}</div></section>`).join("")}</div>
     ${footer("Use panorama","Use book setting")}`);
   const list=modal.querySelector(".scene-list");
   function mark(){
-    for(const button of list.querySelectorAll("button"))button.setAttribute("aria-pressed",Number(button.dataset.scene)===(selected??c.scene));
+    const filter=modal.querySelector("#unused").checked;
+    for(const button of list.querySelectorAll("button")){
+      const id=Number(button.dataset.scene);
+      button.setAttribute("aria-pressed",id===(selected??c.scene));
+      button.hidden=filter&&used.has(id);
+    }
+    for(const section of list.children)section.hidden=!section.querySelector("button:not([hidden])");
+    modal.querySelector("#scene-count").textContent=`${list.querySelectorAll("button:not([hidden])").length} panoramas · ${panoramas.length-used.size} unused`;
   }
   mark();
+  modal.querySelector("#unused").onchange=mark;
   list.onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
     selected=Number(b.dataset.scene);mark();
@@ -38,12 +49,15 @@ export function chooseCast({modal,show,c,plan,save,slot=0}){
     <form id="profile"><label>Name<input name="name" maxlength="22" required></label>
     <label>Role<input name="role" maxlength="22" required></label>
     <button class="secondary" type="button" id="recast">Recast all four</button></form>
-    <div class="browse"><select aria-label="Character collection"><option value="new">New characters (48)</option><option value="original">Original cast (48)</option><option value="art">Portrait only (48)</option></select>
+    <div class="browse"><select aria-label="Character collection"><option value="new">New characters (${profiles.length})</option><option value="original">Original cast (${characters.length})</option><option value="art">Portrait only (${characters.length})</option></select>
     <input type="search" placeholder="Find a name or role" aria-label="Find a name or role"></div>
+    <div class="art-filter"><label><input type="checkbox" id="unused"> Unused only</label><span id="face-count"></span></div>
     <div class="portraits"></div><div role="alert"></div>
     ${footer("Apply cast","Restore cast")}`);
   const field=$("#profile").elements, gallery=$(".portraits"), lineup=$(".lineup");
   const source=$(".browse select"),filter=$(".browse input");
+  const usedFaces=new Map();
+  for(const k of plan.cases)if(k.number!==c.number)for(const face of k.faces)usedFaces.set(face,k.number);
   const warn=message=>$("[role=alert]").textContent=message;
   const options=()=>source.value==="new"?profiles:characters;
   function mark(){
@@ -56,10 +70,12 @@ export function chooseCast({modal,show,c,plan,save,slot=0}){
   }
   function render(){
     const query=filter.value.trim().toLowerCase();
-    gallery.innerHTML=options().filter(p=>[p.name,p.role].join(" ").toLowerCase().includes(query)).map(({id,name,role})=>{
+    const matches=options().filter(p=>(!$("#unused").checked||!usedFaces.has(p.id))&&[p.name,p.role].join(" ").toLowerCase().includes(query));
+    $("#face-count").textContent=`${matches.length} shown · ${characters.length-usedFaces.size} unused in other cases`;
+    gallery.innerHTML=matches.map(({id,name,role})=>{
       const label=source.value==="art"?"Portrait "+pad(id+1):h(name);
-      const used=plan.cases.find(x=>x.number!==c.number&&x.faces.includes(id));
-      return `<button data-face="${id}" title="${used?"Also in case "+pad(used.number):"Unused in other cases"}">${portrait(id)}
+      const used=usedFaces.get(id);
+      return `<button data-face="${id}" title="${used?"Also in case "+pad(used):"Unused in other cases"}">${portrait(id)}
         <span>${label}</span>${role?`<small>${role}</small>`:""}</button>`;
     }).join("")||"<p>No matches in this collection.</p>";
     gallery.scrollTop=0;mark();
@@ -76,6 +92,7 @@ export function chooseCast({modal,show,c,plan,save,slot=0}){
   $("#profile").oninput=e=>{people[slot][e.target.name]=e.target.value;line()};
   $("#profile").onsubmit=e=>e.preventDefault();
   filter.oninput=render;
+  $("#unused").onchange=render;
   source.onchange=()=>{
     filter.value="";filter.hidden=source.value==="art";
     $("#recast").textContent=source.value==="art"?"Shuffle portraits":"Recast all four";
@@ -91,7 +108,7 @@ export function chooseCast({modal,show,c,plan,save,slot=0}){
     select(slot);
   };
   $("#recast").onclick=()=>{
-    const pool=options().filter(p=>!people.some(s=>s.id===p.id));
+    const pool=options().filter(p=>!people.some(s=>s.id===p.id)&&!usedFaces.has(p.id));
     for(const [i,person] of people.entries()){
       const [choice]=pool.splice(Math.floor(Math.random()*pool.length),1);
       person.id=choice.id;

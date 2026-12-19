@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createBookPlan, TRIM_SIZES, readCode, occurrences, deduce, pagePlanFor, manifestFor, bookPlanFromManifest} from "../src/puzzle-engine.js";
+import {createBookPlan, storyChoices, TRIM_SIZES, readCode, occurrences, deduce, pagePlanFor, manifestFor, bookPlanFromManifest} from "../src/puzzle-engine.js";
 import {validatePuzzle} from "../src/search-engine.js";
 import {settings} from "../src/cases.js";
 import {bookPages, pageTrimInsets} from "../src/book-interior.js";
@@ -66,19 +66,31 @@ assert.equal(await zip.slice(0,2).text(),"PK");
 console.log("Page plans, bleed, editing, regeneration, manifests and ZIP checks passed.");
 
 
-import {characters,profiles,panoramas,details,composition,MIN_PPI} from "../src/artwork.js";
+import {characters,profiles,panoramas,composition,MIN_PPI} from "../src/artwork.js";
 import {readFileSync} from "node:fs";
-assert.equal(new Set([...characters,...profiles].map(person=>person.name)).size,96);
+assert.equal(new Set([...characters,...profiles].map(person=>person.name)).size,160);
 assert.equal(new Set(p.cases.flatMap(c=>c.faces)).size,48);
 assert.equal(new Set(p.cases.map(c=>c.scene)).size,12);
 const second=createBookPlan({volume:2});
 assert.equal(new Set([p,second].flatMap(b=>b.cases.flatMap(c=>c.groups[0].map(s=>s.name)))).size,96);
 assert.equal(new Set([...p.cases,...second.cases].map(c=>c.story)).size,24);
-for(const item of [...characters,...panoramas,...details]){
+for(const item of [...characters,...panoramas]){
   const bytes=readFileSync(new URL(item.url));
+  assert.equal(readFileSync(new URL(item.preview)).toString("ascii",8,12),"WEBP");
   assert.equal(bytes.readUInt32BE(16),item.fileWidth);
   assert.equal(bytes.readUInt32BE(20),item.fileHeight);
   assert.ok(item.x>=0&&item.y>=0&&item.x+item.width<=item.fileWidth&&item.y+item.height<=item.fileHeight);
+}
+assert.equal(panoramas.length,20);
+assert.equal(characters.length,80);
+const series=[p,second,createBookPlan({volume:3}),createBookPlan({volume:4})];
+assert.equal(new Set(series.flatMap(b=>b.cases.map(c=>c.story))).size,48);
+assert.equal(new Set(series.flatMap(b=>b.cases.map(c=>c.scene))).size,20);
+assert.equal(new Set(series.flatMap(b=>b.cases.flatMap(c=>c.faces))).size,80);
+for(const {scene} of Object.values(settings)){
+  const bank=storyChoices(scene);
+  assert.equal(new Set(bank.map(([title])=>title)).size,18);
+  assert.ok(bank.every(([title,story])=>title.length<=42&&story.length<=280));
 }
 for(const [scene] of panoramas.entries()){
   const chosen=profiles.slice(scene*4,scene*4+4);
@@ -94,7 +106,7 @@ for(const [scene] of panoramas.entries()){
   saved.config.edits[0].scene=(scene+1)%panoramas.length;
   assert.throws(()=>bookPlanFromManifest(saved));
 }
-for(const edit of [{faces:[3,3]},{faces:[-2]},{scene:12},{scene:"url"}])
+for(const edit of [{faces:[3,3]},{faces:[-2]},{scene:20},{scene:"url"}])
   assert.throws(()=>createBookPlan({edits:{0:edit}}));
 assert.ok(!bookPages(createBookPlan({portraits:"hide"}))[6].includes('data-art="portrait"'));
 assert.ok(bookPages(createBookPlan({edits:{0:{roles:["A < B"]}}}))[6].includes("A &lt; B"));
@@ -105,6 +117,11 @@ assert.equal(legacy.config.edition,1);
 assert.equal(legacy.config.portraits,"hide");
 assert.deepEqual(legacy.puzzles,p.puzzles);
 assert.deepEqual(bookPlanFromManifest(manifestFor(legacy)),legacy);
+const prior=bookPlanFromManifest(JSON.parse(readFileSync(new URL("./v2-sample.json",import.meta.url))));
+assert.equal(prior.config.edition,2);
+assert.equal(prior.config.company,"auto");
+assert.equal(prior.config.sceneStyle,"varied");
+assert.deepEqual(prior.puzzles,series[2].puzzles);
 console.log("Portrait, panorama, character, proof and legacy manifest checks passed.");
 
 import {kdpFilenames,kdpBookDetails} from "../src/kdp-upload.js";
@@ -123,9 +140,13 @@ for(const trim of Object.keys(TRIM_SIZES)) {
       const layout=composition(pages,index);
       assert.ok(layout.ppi>=MIN_PPI);
       assert.ok(scene.width/layout.sceneWidth>=MIN_PPI);
-      if(layout.pair)assert.ok(details[index].width/layout.detailWidth>=MIN_PPI);
-      assert.ok(Math.abs(layout.full+pages.panorama.inside+pages.panorama.outside-pages.paper.width)<1e-6);
+      assert.equal(layout.sceneWidth,pages.paper.width-pages.panorama.inside-pages.panorama.outside);
+      assert.ok(Math.abs(layout.sceneWidth+pages.panorama.inside+pages.panorama.outside-pages.paper.width)<1e-6);
     }
+    const opener=bookPages(plan)[6];
+    assert.ok(!opener.includes("/previews/"));
+    assert.equal(opener.match(/data-art="scene"/g).length,1);
+    assert.ok(!opener.includes('data-art="detail"'));
     const extra=bleed==="full"?.125:0;
     assert.deepEqual(pageTrimInsets(pages,1),{left:0,right:extra,top:extra,bottom:extra});
     assert.deepEqual(pageTrimInsets(pages,2),{left:extra,right:0,top:extra,bottom:extra});

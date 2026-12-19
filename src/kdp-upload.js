@@ -1,5 +1,5 @@
-import { pagePlanFor, slugify, typographyFor } from "./puzzle-engine.js?v=220";
-import { escapeHtml, sheet } from "./book-interior.js?v=220";
+import { pagePlanFor, slugify, typographyFor } from "./puzzle-engine.js?v=230";
+import { escapeHtml, sheet } from "./book-interior.js?v=230";
 
 const TITLE_LIMIT = 200;
 const guideTitle = "KDP paperback upload sheet";

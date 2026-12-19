@@ -160,17 +160,18 @@ export function pagePlanFor(input = {}) {
 }
 
 
-import { generatePuzzle, validatePuzzle, normalizeWords } from "./search-engine.js?v=220";
-import { settings, extras, names, evidence, general, traits, weapons, accounts } from "./cases.js?v=220";
+import { generatePuzzle, validatePuzzle, normalizeWords } from "./search-engine.js?v=230";
+import { settings, extras, names, evidence, general, traits, weapons, accounts } from "./cases.js?v=230";
 
-import {characters,profiles,panoramas,defaultScene,sceneStyles} from "./artwork.js?v=220";
-import {openings} from "./openings.js?v=220";
+import {characters,profiles,panoramas,defaultScene,sceneStyles} from "./artwork.js?v=230";
+import {additionalOpenings} from "./second-collection.js?v=230";
+import {openings} from "./openings.js?v=230";
 
 export const DEFAULT_BOOK_CONFIG = {
   title:"The Blackthorn Files", author:"Zaney", series:"Zaney Murder Mysteries", imprint:"Zaney Press",
   subtitle:"", subtitleMode:"auto", volume:1, year:new Date().getFullYear(), caseCount:12,
   setting:"mixed", difficulty:"ascending", ascendingLevels:["easy","medium","hard"],
-  brand:"teal", stylePack:"editorial", trim:"7x10", bleed:"full", binding:"safe", ink:"bw", sceneStyle:"varied", portraits:"show", company:"auto", edition:2, edits:{}
+  brand:"teal", stylePack:"editorial", trim:"7x10", bleed:"full", binding:"safe", ink:"bw", sceneStyle:"all", portraits:"show", company:"ensemble", edition:3, edits:{}
 };
 const clean=(t,n)=>String(t??"").trim().replace(/\s+/g," ").slice(0,n);
 export function normalizeBookConfig(input={}) {
@@ -189,8 +190,8 @@ export function normalizeBookConfig(input={}) {
   out.subtitleMode=c.subtitleMode==="manual"?"manual":"auto";
   out.subtitle=out.subtitleMode==="auto"?`${out.caseCount} Murder Mysteries in ${out.caseCount*6} Word Searches`:clean(c.subtitle,104);
   out.variants=Array.from({length:72},(_,i)=>Math.floor(clamp(c.variants?.[i],0,99999)));
-  out.edition=c.edition===1?1:2;
-  out.company=["original","new"].includes(c.company)?c.company:"auto";
+  out.edition=[1,2,3].includes(c.edition)?c.edition:d.edition;
+  out.company=["original","new","auto","ensemble"].includes(c.company)?c.company:d.company;
   out.sceneStyle=typeof c.sceneStyle==="string"&&Object.hasOwn(sceneStyles,c.sceneStyle)?c.sceneStyle:d.sceneStyle;
   out.portraits=c.portraits==="hide"?"hide":"show";
   out.edits={};
@@ -265,21 +266,31 @@ function makeSearch(seed,theme,task,code,difficulty){
 export function deduce(groups,codes){
   return groups.map((group,g)=>group.filter(item=>item.attrs.every((a,i)=>!codes[g*2+i]||a===codes[g*2+i])));
 }
+export function storyChoices(setting){
+  return [...openings[setting],...additionalOpenings[setting],...openings[4]];
+}
 function caseFor(config,i){
   const {volume,setting,caseCount,difficulty,ascendingLevels}=config;
   const seed=`zaney-mystery-v1/${volume}/${setting}/${i}`, rng=createRng(seed);
   const mixed=setting==="mixed", index=mixed?Math.floor(i/4):i;
   const theme=settings[mixed?Object.keys(settings)[(i+volume-1)%4]:setting];
-  // Mixed books alternate two disjoint 12-case collections.
+  // Retain the first two volumes and keep earlier saved editions reproducible.
   const local=config.edition===1?theme.stories:openings[theme.scene];
   const other=config.edition===1?extras:openings[4];
-  const storyBank=mixed ? [...local,other[i%4],other[4+i%4]] : [...local,...other];
   const edit=config.edits[i];
-  const [title,story]=storyBank[(index+(mixed?3:1)*(volume-1))%storyBank.length];
-  const first=4*((i+volume-1)%names.length);
+  const bank=mixed ? [...local,other[i%4],other[4+i%4]] : [...local,...other];
+  let offset=index+(mixed?3:1)*(volume-1);
+  if(config.edition===3){
+    bank.push(...additionalOpenings[theme.scene]);
+    if(!mixed)offset=index+12*(volume-1);
+  }
+  const [title,story]=bank[offset%bank.length];
+  const first=config.company==="ensemble"
+    ? 4*((12+i+(volume-1)*12)%(characters.length/4))
+    : 4*((i+volume-1)%names.length);
   const faces=Array.from({length:4},(_,j)=>edit?.faces?.[j]??first+j);
   if(new Set(faces).size!==4)throw Error("Choose a different portrait for each suspect.");
-  const alternate=config.company==="new"||(config.company==="auto"&&volume%2===0);
+  const alternate=config.company==="new"||(["auto","ensemble"].includes(config.company)&&volume%2===0);
   const roster=alternate?profiles:characters;
   const cast=faces.map((id,j)=>edit?.cast?.[j]||roster[id].name);
   if(new Set(cast.map(n=>n.toLowerCase())).size<4)throw new Error("Give each suspect a different name.");
@@ -320,7 +331,7 @@ function manifest(plan,version){
 export const manifestFor=plan=>manifest(plan,2);
 export function bookPlanFromManifest(m){
   if(m?.studio!=="zaney-mystery-search"||![1,2].includes(m.version))throw new Error("Choose a Zaney mystery studio manifest.");
-  const input=m.version===1?{...m.config,edition:1,company:"original",sceneStyle:"classic",portraits:"hide"}:m.config;
+  const input=m.version===1?{...m.config,edition:1,company:"original",sceneStyle:"classic",portraits:"hide"}:{edition:2,company:"auto",sceneStyle:"varied",...m.config};
   const plan=createBookPlan(input), rebuilt=manifest(plan,m.version);
   for(const field of ["fingerprints","cases"]) if(JSON.stringify(m[field])!==JSON.stringify(rebuilt[field]))throw new Error("The manifest does not match the regenerated book.");
   return plan;

@@ -188,10 +188,6 @@
 .page-content .brief .case-head h2{font-size:clamp(19pt,6.4cqw,32pt);margin:1.8cqh 0 0;text-wrap:balance}
 .panorama{overflow:clip}
 .panorama .engraving{position:relative}
-.plate.paired{display:flex;align-items:center;justify-content:space-between}
-.even .plate.paired{flex-direction:row-reverse}
-.paired .engraving{width:77%;margin:0}
-.paired .vignette{width:20%;background-repeat:no-repeat}
 [data-bleed="extended"] .panorama{
   margin-left:calc(var(--art-inside) - var(--inside));margin-right:calc(-1 * var(--outside));
   padding-right:var(--art-outside)

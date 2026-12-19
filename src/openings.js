@@ -1,4 +1,4 @@
-// Edition 2. Each case deliberately leaves the culprit, room and weapon open.
+// Original illustrated stories. Each case deliberately leaves the culprit, room and weapon open.
 export const openings=[
  [
   ["Death at Blackthorn Hall","Sir Edmund always folded his napkin into a boat. On Friday there were two boats at his place. The second, still stiff with starch, held a clipping of his own obituary. He was murdered between supper and coffee."],

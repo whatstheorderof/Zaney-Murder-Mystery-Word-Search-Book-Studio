@@ -1,8 +1,8 @@
 import { drawObject, pushGraphicsState, popGraphicsState, translate, scale, PDFDocument, PDFName, PDFString, grayscale, rgb } from "../vendor/pdf-lib-1.17.1.mjs";
-import "../vendor/fontkit-1.1.1.js?v=220";
-import {artLibrary,MIN_PPI} from "./artwork.js?v=220";
-import { bookPages, pageTrimInsets } from "./book-interior.js?v=220";
-import { kdpUploadSheet } from "./kdp-upload.js?v=220";
+import "../vendor/fontkit-1.1.1.js?v=230";
+import {artLibrary,MIN_PPI} from "./artwork.js?v=230";
+import { bookPages, pageTrimInsets } from "./book-interior.js?v=230";
+import { kdpUploadSheet } from "./kdp-upload.js?v=230";
 
 const point = 72 / 96;
 const fontFiles = new Map([
@@ -185,7 +185,7 @@ async function illustrationImage(pdf, element, cache, box) {
   if(Math.min(width*72/box.width,height*72/box.height)<MIN_PPI)
     throw Error(`Print image falls below ${MIN_PPI} PPI on page ${sheet.dataset.page}.`);
   const key=[art,id,extra,left].join("/");
-  if(cache.has(key))return cache.get(key);
+  if(cache.objects.has(key))return cache.objects.get(key);
   // A single plate is needed for each group of four portraits. Bound the
   // decoded-image cache independently of PDF object deduplication.
   if(cache.lastUrl!==url){
@@ -217,7 +217,7 @@ async function illustrationImage(pdf, element, cache, box) {
   const object=pdf.context.flateStream(grey,{Type:"XObject",Subtype:"Image",Width:width,
     Height:height,ColorSpace:"DeviceGray",BitsPerComponent:8});
   const ref=pdf.context.register(object);
-  cache.set(key,ref);
+  cache.objects.set(key,ref);
   return ref;
 }
 
@@ -231,7 +231,7 @@ async function paintPage(pdf, page, sheet, context, fonts, images) {
     if (!rect.width && !rect.height) continue;
     if (element.hasAttribute("data-art")) {
       if (element.dataset.art==="scene" && sheet.dataset.bleed==="extended") {
-        // The companion vignette, when present, has its own native XObject.
+        // Snap the single continuous panorama to the outside media edge.
         const outer=box.x+box.width;
         if(sheet.classList.contains("even")){box.x=0;box.width=outer}
         else box.width=page.getWidth()-box.x;
@@ -294,7 +294,7 @@ export function checkFit(sheet) {
   }
 }
 async function exportPages(plan, htmlPages, onProgress) {
-  const images=new Map();
+  const images={objects:new Map(),lastUrl:null,lastImage:null};
   const pdf = await PDFDocument.create();
   pdf.setTitle(plan.config.title);
   pdf.setAuthor(plan.config.author);

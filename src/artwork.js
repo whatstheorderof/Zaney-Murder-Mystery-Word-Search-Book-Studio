@@ -1,53 +1,53 @@
-import {names} from "./cases.js?v=220";
-
+import {names} from "./cases.js?v=230";
+import {additionalNames,additionalProfiles} from "./second-collection.js?v=230";
+import {plateSizes} from "./plate-sizes.js?v=230";
 
 export const MIN_PPI=300;
-function crop(key,box){
-  const [fileWidth,fileHeight]=key.startsWith("scene-")?
-    (key==="scene-4"?[2103,748]:[2172,724]):[1254,1254];
-  const [x,y,width,height]=box??[0,0,fileWidth,fileHeight];
-  return {url:new URL("../assets/print/"+key+".png",import.meta.url).href,
-    fileWidth,fileHeight,x,y,width,height};
+function files(key){
+  return {
+    url:new URL("../assets/print/"+key+".png",import.meta.url).href,
+    preview:new URL("../assets/previews/"+key+".webp",import.meta.url).href
+  };
 }
 export const panoramas=[
   "Moon over the hall","The night train","Lighthouse point","The royal box",
   "The meadow gate","The country halt","Boats at low tide","Outside the Regent",
-  "The writing desk","The compartment","The coast path","The dressing room"
-].map((title,id)=>({title,setting:id%4,...crop("scene-"+id)}));
-function quadrant(type,id){
-  const key=type+"-"+Math.floor(id/4);
-  return crop(key,[(id%2)*627,Math.floor(id/2)%2*627,627,627]);
-}
-export const characters=names.flat().map((name,id)=>({name,id,...quadrant("cast",id)}));
-export const details=panoramas.map((_,id)=>quadrant("detail",id));
-export const artLibrary={portrait:characters,scene:panoramas,detail:details};
-export const sceneStyles={varied:"Rotate all panoramas",sketch:"Pen and ink",classic:"Wood engravings"};
+  "The writing desk","The compartment","The coast path","The dressing room",
+  "The walled garden","The signal box","The boatyard","The orchestra pit",
+  "The sundial terrace","The booking hall","The lifeboat house","Up in the flies"
+].map((title,id)=>{
+  const [width,height]=plateSizes[id];
+  return {title,id,setting:id%4,...files("panorama-"+id),fileWidth:width,fileHeight:height,x:0,y:0,width,height};
+});
+export const characters=[...names.flat(),...additionalNames].map((name,id)=>({
+  name,id,...files("cast-"+Math.floor(id/4)),fileWidth:1254,fileHeight:1254,
+  x:id%2*627,y:Math.floor(id/2)%2*627,width:627,height:627
+}));
+export const artLibrary={portrait:characters,scene:panoramas};
+export const sceneStyles={
+  all:"All 20 panoramas",places:"New locations",varied:"Original rotation",sketch:"Pen and ink",classic:"Wood engravings"
+};
 export function defaultScene(setting,index,volume,mode){
-  const options=mode==="classic"?[0]:mode==="sketch"?[1,2]:[1,2,0];
-  return setting+4*options[(index+volume-1)%options.length];
+  // Preserve the original rotations for saved books. Each new mixed volume
+  // advances three places so the next book sees the other two views first.
+  const options={all:[1,3,0,4,2],places:[3,4],classic:[0],sketch:[1,2],varied:[1,2,0]}[mode];
+  const start=(volume-1)*(mode==="all"?3:1);
+  return setting+4*options[(index+start)%options.length];
 }
 
-// Keep the large print sizes full width with an extra drawing on the binding side.
-// The outside panorama and the companion are separate, unscaled PDF originals.
 export function composition(pages,id){
-  const full=pages.paper.width-pages.panorama.inside-pages.panorama.outside;
-  const scene=panoramas[id];
-  const pair=full>7.001||full*MIN_PPI>scene.width||pages.trim.layout==="landscape";
-  const sceneWidth=pair?full*.77:full;
-  const detailWidth=pair?full*.20:0;
-  return {full,pair,sceneWidth,detailWidth,ppi:Math.floor(Math.min(
-    scene.width/sceneWidth,pair?details[id].width/detailWidth:Infinity))};
+  const sceneWidth=pages.paper.width-pages.panorama.inside-pages.panorama.outside;
+  return {sceneWidth,ppi:Math.floor(panoramas[id].width/sceneWidth)};
 }
-export function cropMarkup(kind,id){
-  const {url,fileWidth,fileHeight,x,y,width,height}=artLibrary[kind][id];
+export function cropMarkup(kind,id,previewOnly=false){
+  const {url,preview,fileWidth,fileHeight,x,y,width,height}=artLibrary[kind][id];
   const px=width===fileWidth?0:100*x/(fileWidth-width);
   const py=height===fileHeight?0:100*y/(fileHeight-height);
-  const css={portrait:"portrait",scene:"engraving",detail:"vignette"}[kind];
-  return `<div aria-hidden="true" class="${css}" data-art="${kind}" data-id="${id}" style="aspect-ratio:${width}/${height};background-image:url('${url}');background-size:${100*fileWidth/width}% auto;background-position:${px}% ${py}%"></div>`;
+  const css=kind==="portrait"?"portrait":"engraving";
+  return `<div aria-hidden="true" class="${css}" data-art="${kind}" data-id="${id}" style="aspect-ratio:${width}/${height};background-image:url('${previewOnly?preview:url}');background-size:${100*fileWidth/width}% auto;background-position:${px}% ${py}%"></div>`;
 }
-export function panoramaMarkup(pages,id){
-  const {pair}=composition(pages,id);
-  return `<div class="panorama"><div class="plate${pair?" paired":""}">${pair?cropMarkup("detail",id):""}${cropMarkup("scene",id)}</div></div>`;
+export function panoramaMarkup(id){
+  return `<div class="panorama">${cropMarkup("scene",id)}</div>`;
 }
 
 // A second company for each portrait. A profile can be renamed or recast freely.
@@ -65,4 +65,4 @@ const company=[
   ["Uma Kapoor","Chemist"],["Winifred Dunn","Landlady"],["Charles Drake","Shipowner"],["Bill Fisher","Deckhand"],
   ["Celia Walsh","Costumier"],["Victor Byrne","Pianist"],["Margaret Shaw","Playwright"],["Robert Mott","Manager"]
 ];
-export const profiles=company.map(([name,role],id)=>({name,role,id}));
+export const profiles=[...company,...additionalProfiles].map(([name,role],id)=>({name,role,id}));
